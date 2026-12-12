@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Агентский городок</title>
+<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между домами, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память и добавлять новых жителей. Похоже на симуляцию генеративных агентов или городок-песочницу.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#121823);--card:light-dark(#ffffff,#1b2331);--ink:light-dark(#1e2a22,#eef2ea);--mute:light-dark(#5d6a60,#a3afa6);--line:light-dark(#e8e1d0,#2b3546);--acc:#e8553e;--grass:#7cc26a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#stage{position:relative;overflow:hidden;background:#9fd3f0}
+canvas{display:block;touch-action:none}
+#top{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;background:var(--card);padding:10px 14px;border-radius:14px;box-shadow:0 4px 14px #0002}
+#clock{background:var(--card);padding:10px 14px;border-radius:14px;font-weight:800;box-shadow:0 4px 14px #0002;font-variant-numeric:tabular-nums}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;box-shadow:0 4px 14px #0002}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;background:transparent;color:var(--ink);min-height:40px;padding:0 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000a;text-align:center}
+.bub{display:block;max-width:220px;white-space:normal;margin-bottom:4px;background:#fff;color:#1e2a22;text-shadow:none;font-weight:600;padding:6px 10px;border-radius:12px;box-shadow:0 3px 10px #0003}
+.bub:empty{display:none}
+aside{border-left:1px solid var(--line);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+h2{margin:0 0 8px;font-size:17px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+#list{display:flex;flex-direction:column;gap:4px}
+.row{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;text-align:left;padding:8px;min-height:44px;border-radius:10px;width:100%}
+.row:hover{background:var(--line)}
+.row[aria-current=true]{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:4px}
+.row b{display:block}.row small,.mute{color:var(--mute);font-weight:600;font-size:13px}
+#who h3{margin:0;font-size:20px;line-height:1.1}
+.th{font-style:italic;margin:8px 0}
+ol,ul{margin:6px 0 0;padding-left:18px}
+li{margin:2px 0;font-size:14px}
+li.now{color:var(--acc);font-weight:800}
+#feed li{font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tools button{background:var(--line)}
+form{display:grid;gap:8px;margin-top:10px}
+input{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=color]{padding:4px;width:64px}
+form button{background:var(--acc);color:#fff}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="labels"></div>
+  <div id="top">
+    <h1>Агентский городок</h1>
+    <div id="clock">День 1 · 07:30</div>
+    <div class="seg" role="group" aria-label="Скорость времени" id="speed">
+      <button data-s="0" aria-pressed="false">Пауза</button>
+      <button data-s="3" aria-pressed="false">1×</button>
+      <button data-s="6" aria-pressed="true">2×</button>
+      <button data-s="20" aria-pressed="false">5×</button>
+    </div>
+  </div>
+</div>
+<aside>
+  <section class="card" id="who"><p class="mute">Нажми на жителя на карте или в списке.</p></section>
+  <section>
+    <h2>Жители</h2>
+    <div id="list"></div>
+    <details class="card" style="margin-top:10px">
+      <summary>Новый житель</summary>
+      <form id="add">
+        <input id="nName" placeholder="Имя" maxlength="20" required>
+        <input id="nRole" placeholder="Кем работает" maxlength="30" required>
+        <label class="mute" style="display:flex;gap:10px;align-items:center">Цвет <input id="nCol" type="color" value="#4a90e2"></label>
+        <button>Поселить в городке</button>
+      </form>
+    </details>
+  </section>
+  <section>
+    <h2>Лента событий</h2>
+    <ul id="feed" class="card" style="list-style:none;padding:10px 12px;margin:0"></ul>
+    <p class="note">Жители действуют по расписанию, а реплики выбираются из готовых фраз. Позже сюда можно подключить языковую модель, чтобы агенты думали сами.</p>
+  </section>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const S=2,N=21,H=10,W=c=>(c-H)*S;
+const isRoad=(x,z)=>x>=0&&z>=0&&x<N&&z<N&&(x%5==0||z%5==0);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const LOC={
+ home_a:{n:'Дом Ани',t:'house',c:0xf2a65a},home_b:{n:'Дом Бориса',t:'house',c:0xe9d27a},
+ home_v:{n:'Дом Веры',t:'house',c:0x9cc7e8},home_g:{n:'Дом Глеба',t:'house',c:0xb7a3e0},
+ home_d:{n:'Дом Дины',t:'house',c:0xf0a7b6},home_e:{n:'Дом Егора',t:'house',c:0xd8d8d0},
+ cafe:{n:'Кафе «Утро»',t:'cafe',c:0xf6e2c4},library:{n:'Библиотека',t:'library',c:0xc9b79c},
+ workshop:{n:'Мастерская',t:'workshop',c:0x9aa7a0},hall:{n:'Ратуша',t:'hall',c:0xf3efe6},
+ market:{n:'Рынок',t:'market',open:1},park:{n:'Парк',t:'park',open:1},
+ garden:{n:'Огород',t:'garden',open:1},pond:{n:'Пруд',t:'pond',open:1},
+ forest:{n:'Роща',t:'forest',open:1},forest2:{n:'Сосняк',t:'forest',open:1}
+};
+const LAYOUT=['home_a','cafe','home_b','forest','library','park','market','home_v','home_g','hall','pond','workshop','forest2','home_d','home_e','garden'];
+LAYOUT.forEach((k,i)=>{const bx=i%4,bz=i/4|0;Object.assign(LOC[k],{x:W(bx*5+2.5),z:W(bz*5+2.5)})});
+
+const PEOPLE=[
+ {name:'Аня',role:'художница',col:'#e8553e',home:'home_a',plan:[[0,'home_a','спит','Снится море цвета ультрамарин.'],[8,'cafe','завтракает','Капучино и набросок в блокноте.'],[9,'park','рисует пейзаж','Свет сегодня мягкий, надо успеть.'],[13,'cafe','обедает','Интересно, купит ли кто-то картину.'],[14,'workshop','делает рамы','Дуб или сосна?'],[17,'market','покупает краски','Кончается охра.'],[19,'pond','гуляет у пруда','Закат отражается в воде.'],[21,'home_a','спит','Завтра начну новый холст.']]},
+ {name:'Борис',role:'пекарь',col:'#f2b134',home:'home_b',plan:[[0,'home_b','спит','Тесто подходит.'],[5,'cafe','печёт хлеб','Корочка должна хрустеть.'],[11,'market','закупает муку','Мука подорожала.'],[12,'cafe','обслуживает гостей','Все любят мои булочки.'],[18,'hall','на собрании','Предложу ярмарку выпечки.'],[19,'cafe','убирает кафе','Завтра испеку пирог с вишней.'],[21,'home_b','спит','Будильник на 4:30.']]},
+ {name:'Вера',role:'библиотекарь',col:'#3a7bd5',home:'home_v',plan:[[0,'home_v','спит','Тишина.'],[7,'cafe','пьёт чай','Чай с чабрецом.'],[8,'library','выдаёт книги','Кто-то опять не вернул Толстого.'],[12,'park','читает на скамейке','Хорошая глава.'],[13,'library','разбирает архив','Нашла старую карту городка!'],[18,'hall','на собрании','Нам нужен читальный зал.'],[19,'market','покупает яблоки','Самые красные — у Дины.'],[20,'home_v','спит','Ещё одну страницу и спать.']]},
+ {name:'Глеб',role:'программист',col:'#8e5bd6',home:'home_g',plan:[[0,'home_g','спит','Сплю до десяти.'],[10,'cafe','пьёт кофе','Двойной эспрессо.'],[11,'library','пишет код','Почему тест падает только по вторникам?'],[15,'workshop','чинит робота','Робот-садовник почти готов.'],[18,'hall','на собрании','Можно автоматизировать полив.'],[19,'cafe','спорит об ИИ','Агенты скоро будут жить сами.'],[23,'home_g','спит','Один коммит и спать.']]},
+ {name:'Дина',role:'садовница',col:'#3faa5b',home:'home_d',plan:[[0,'home_d','спит','Пусть ночью будет дождь.'],[6,'garden','поливает грядки','Кабачки растут на глазах.'],[10,'market','продаёт овощи','Помидоры разлетаются.'],[14,'park','ухаживает за клумбами','Посажу астры.'],[17,'garden','собирает урожай','Корзина полная.'],[20,'cafe','ужинает','Заслуженный отдых.'],[22,'home_d','спит','Завтра рано вставать.']]},
+ {name:'Егор',role:'мэр',col:'#2f4858',home:'home_e',plan:[[0,'home_e','спит','Бюджет сойдётся.'],[7,'park','делает пробежку','Три круга вокруг парка.'],[8,'hall','работает в ратуше','Нужен новый фонарь на улице.'],[12,'cafe','обедает','Узнаю, что говорят жители.'],[13,'hall','принимает жителей','Каждый голос важен.'],[18,'hall','ведёт собрание','Сегодня голосуем за ярмарку.'],[19,'market','гуляет по рынку','Город живёт.'],[21,'home_e','спит','Хороший был день.']]}
+];
+
+/* ---------- three ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x9fd3f0,60,140);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,400);
+camera.position.set(30,38,42);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.35;controls.minDistance=8;controls.maxDistance=110;
+
+const hemi=new THREE.HemisphereLight(0xffffff,0x5a7a4a,0.6);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:120});
+scene.add(sun,sun.target);
+
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+const mats={grass:M(0x7cc26a),road:M(0xdcc9a0),trunk:M(0x8a5a3b),leaf:M(0x3f9a4a),leaf2:M(0x2f7d3f),roof:M(0xc8553d),roof2:M(0x6b4f8a),water:M(0x4aa3d8),stone:M(0xbdb6a8),soil:M(0x7a5236),white:M(0xffffff)};
+const winMat=new THREE.MeshLambertMaterial({color:0x40506a,emissive:0xffc865,emissiveIntensity:0});
+const bulbMat=new THREE.MeshBasicMaterial({color:0x555555});
+function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+
+const ground=mesh(new THREE.BoxGeometry(N*S+8,1,N*S+8),mats.grass,0,-0.5,0);ground.castShadow=false;
+for(let i=0;i<N;i+=5){
+  mesh(new THREE.BoxGeometry(N*S,0.08,S*0.9),mats.road,0,0.04,W(i)).castShadow=false;
+  mesh(new THREE.BoxGeometry(S*0.9,0.081,N*S),mats.road,W(i),0.04,0).castShadow=false;
+}
+function tree(x,z,s=1,pine){
+  mesh(new THREE.CylinderGeometry(0.12*s,0.16*s,0.8*s,6),mats.trunk,x,0.4*s,z);
+  if(pine){mesh(new THREE.ConeGeometry(0.8*s,1.8*s,7),mats.leaf2,x,1.6*s,z)}
+  else mesh(new THREE.IcosahedronGeometry(0.75*s,0),Math.random()<.5?mats.leaf:mats.leaf2,x,1.3*s,z);
+}
+function lamp(x,z){
+  mesh(new THREE.CylinderGeometry(0.06,0.08,2.2,6),mats.stone,x,1.1,z);
+  const b=mesh(new THREE.SphereGeometry(0.18,8,6),bulbMat,x,2.3,z);b.castShadow=false;
+}
+function building(L,w,h,d,roofMat,extra){
+  const g=new THREE.Group();g.position.set(L.x,0,L.z);scene.add(g);
+  mesh(new THREE.BoxGeometry(w,h,d),M(L.c),0,h/2,0,g);
+  const r=mesh(new THREE.ConeGeometry(Math.max(w,d)*0.75,1.6,4),roofMat,0,h+0.8,0,g);r.rotation.y=Math.PI/4;r.scale.z=d/w;
+  mesh(new THREE.BoxGeometry(0.9,1.5,0.1),mats.trunk,0,0.75,d/2+0.02,g);
+  const wg=new THREE.BoxGeometry(0.7,0.6,0.08);
+  for(const sx of [-w/3,w/3])for(let y=1.4;y<h-0.3;y+=1.3){mesh(wg,winMat,sx,y,d/2+0.03,g);}
+  for(let y=1.4;y<h-0.3;y+=1.3){const s=mesh(new THREE.BoxGeometry(0.08,0.6,0.7),winMat,w/2+0.03,y,0,g);}
+  extra&&extra(g);return g;
+}
+for(const k of LAYOUT){
+  const L=LOC[k];
+  if(L.t=='house'){building(L,3.6,2.4,3.2,mats.roof);tree(L.x+3,L.z-2.6,0.8);tree(L.x-3,L.z+2.4,0.7)}
+  if(L.t=='cafe'){building(L,5,2.6,4,mats.roof,g=>{const aw=mesh(new THREE.BoxGeometry(5.2,0.12,1.2),M(0xe8553e),0,2.1,2.6,g);aw.rotation.x=0.25;
+    for(const x of [-1.6,0,1.6]){mesh(new THREE.CylinderGeometry(0.4,0.4,0.08,10),mats.white,x,0.75,3.3,g);mesh(new THREE.CylinderGeometry(0.06,0.06,0.75,5),mats.stone,x,0.37,3.3,g)}})}
+  if(L.t=='library')building(L,5.4,3.4,4.2,mats.roof2,g=>{for(const x of [-2,-0.7,0.7,2])mesh(new THREE.CylinderGeometry(0.18,0.18,3,8),mats.white,x,1.5,2.4,g)});
+  if(L.t=='workshop')building(L,5,2.8,4,M(0x5b6770),g=>{mesh(new THREE.BoxGeometry(0.5,1.6,0.5),mats.stone,1.6,3.6,-1,g)});
+  if(L.t=='hall')building(L,6,3.6,4.4,M(0x2f6f8f),g=>{mesh(new THREE.BoxGeometry(1.4,2.6,1.4),M(L.c),0,5.2,0,g);const c=mesh(new THREE.CylinderGeometry(0.5,0.5,0.1,16),mats.white,0,5.6,0.72,g);c.rotation.x=Math.PI/2;const sp=mesh(new THREE.ConeGeometry(1.1,1.6,4),M(0x2f6f8f),0,7.3,0,g);sp.rotation.y=Math.PI/4});
+  if(L.t=='market')for(let i=0;i<4;i++){const x=L.x+(i%2?1.8:-1.8),z=L.z+(i<2?-1.6:1.6);
+    mesh(new THREE.BoxGeometry(2,0.9,1.2),mats.trunk,x,0.45,z);mesh(new THREE.BoxGeometry(2.3,0.1,1.5),M([0xe8553e,0xf2b134,0x3a7bd5,0x3faa5b][i]),x,1.9,z);
+    for(const dx of [-1,1])mesh(new THREE.CylinderGeometry(0.05,0.05,1.9,5),mats.stone,x+dx,0.95,z+0.6)}
+  if(L.t=='park'){mesh(new THREE.CylinderGeometry(1.3,1.5,0.5,16),mats.stone,L.x,0.25,L.z);mesh(new THREE.CylinderGeometry(1.05,1.05,0.1,16),mats.water,L.x,0.5,L.z);mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,8),mats.stone,L.x,0.9,L.z);
+    for(const[a,b]of[[-3,-3],[3,-3],[-3,3],[3,2.8],[0,-3.3]])tree(L.x+a,L.z+b,1);mesh(new THREE.BoxGeometry(1.6,0.15,0.5),mats.trunk,L.x-2.4,0.5,L.z)}
+  if(L.t=='garden')for(let i=0;i<4;i++){mesh(new THREE.BoxGeometry(6,0.3,0.9),mats.soil,L.x,0.15,L.z-2.4+i*1.6);for(let j=0;j<7;j++)mesh(new THREE.IcosahedronGeometry(0.28,0),mats.leaf,L.x-2.7+j*0.9,0.45,L.z-2.4+i*1.6)}
+  if(L.t=='pond'){const p=mesh(new THREE.CylinderGeometry(3,3,0.1,24),mats.water,L.x,0.05,L.z+0.3);p.scale.z=0.75;tree(L.x-3.2,L.z-3,0.9);tree(L.x+3.3,L.z-2.8,1.1)}
+  if(L.t=='forest')for(let i=0;i<14;i++)tree(L.x+(Math.random()-.5)*7,L.z+(Math.random()-.5)*7,0.7+Math.random()*0.6,k=='forest2');
+}
+for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5)if(i>0&&i<N-1&&j>0&&j<N-1)lamp(W(i)+0.9,W(j)+0.9);
+
+/* ---------- agents ---------- */
+const agents=[];
+const ring=mesh(new THREE.TorusGeometry(0.55,0.07,6,24),M(0xffffff),0,0.08,0);ring.rotation.x=Math.PI/2;ring.visible=false;ring.castShadow=false;
+function spot(k){const L=LOC[k];return L.open?new THREE.Vector3(L.x+(Math.random()-.5)*5,0,L.z+(Math.random()-.5)*5):new THREE.Vector3(L.x+(Math.random()-.5)*4,0,L.z+2.9+Math.random()*0.8)}
+function addAgent(p){
+  const g=new THREE.Group();g.scale.setScalar(1.5);scene.add(g);
+  const m=M(new THREE.Color(p.col));
+  const body=mesh(new THREE.CylinderGeometry(0.26,0.34,0.7,10),m,0,0.35,0,g);
+  const head=mesh(new THREE.SphereGeometry(0.24,12,10),M(0xf5d0b0),0,0.95,0,g);
+  mesh(new THREE.SphereGeometry(0.25,12,6,0,Math.PI*2,0,1.3),m,0,1.02,0,g);
+  const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=p.name;$('#labels').append(lab);
+  const a=Object.assign({},p,{g,lab,bub:lab.querySelector('.bub'),mode:'stay',path:[],mem:[],lane:(Math.random()-.5)*0.6,chat:0,cool:{},at:p.plan[0][1],goal:null,phase:Math.random()*6});
+  const s=spot(a.at);g.position.copy(s);g.traverse(o=>o.userData.agent=a);
+  agents.push(a);return a;
+}
+
+/* ---------- time ---------- */
+let mins=7*60+30,speed=6,sel=null,follow=false;
+const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const entry=a=>{const h=(mins%1440)/60;let e=a.plan[0];for(const p of a.plan)if(p[0]<=h)e=p;return e};
+function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${hhmm(mins)}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>14)$('#feed').lastChild.remove()}
+function remember(a,s){a.mem.unshift({t:hhmm(mins),s});a.mem.length=Math.min(a.mem.length,10)}
+
+/* ---------- paths ---------- */
+const roads=[];for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(isRoad(x,z))roads.push([x,z]);
+const near=v=>{let b,bd=1e9;for(const r of roads){const d=(W(r[0])-v.x)**2+(W(r[1])-v.z)**2;if(d<bd){bd=d;b=r}}return b};
+function bfs(a,b){const K=c=>c[0]+','+c[1],prev=new Map([[K(a),null]]),q=[a];
+  while(q.length){const c=q.shift();if(c[0]==b[0]&&c[1]==b[1])break;
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+dx,c[1]+dz];if(isRoad(...n)&&!prev.has(K(n))){prev.set(K(n),c);q.push(n)}}}
+  const out=[];let c=b;while(c){out.unshift(c);c=prev.get(K(c))}return out}
+function goTo(a,e){
+  a.goal=e[1];a.act=e[2];a.th=e[3];
+  const dst=spot(e[1]);
+  if(a.at==e[1]&&a.mode!='walk'){a.mode='stay';return}
+  const cells=bfs(near(a.g.position),near(dst));
+  a.path=cells.map(c=>new THREE.Vector3(W(c[0])+a.lane,0,W(c[1])+a.lane));a.path.push(dst);
+  a.mode='walk';
+}
+const SPEED=1;
+
+/* ---------- talk ---------- */
+const TOPICS=[
+ (a,b)=>[`Привет, ${b.name}! Чем занят(а)?`,`${cap(b.act)}. А ты как?`],
+ (a,b)=>[`Придёшь вечером на собрание в ратуше?`,`Конечно! Хочу кое-что предложить.`],
+ (a,b)=>[`Пробовал(а) новые булочки Бориса?`,b.name=='Борис'?'Ха, я их и пеку!':'Да, с корицей — лучшие!'],
+ (a,b)=>[`Говорят, Глеб собирает робота-садовника.`,`Только бы он не полил библиотеку.`],
+ (a,b)=>[`${tod()}, правда?`,`Да, отличный день для прогулки.`],
+ (a,b)=>[`Что думаешь про ярмарку на площади?`,`Отличная идея, я в деле.`],
+ (a,b)=>[`Вера нашла в архиве старую карту городка!`,`Ого, надо посмотреть.`]
+];
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+const tod=()=>{const h=mins%1440/60;return h<11?'Чудесное утро':h<17?'Тёплый денёк':h<21?'Красивый вечер':'Тихая ночь'};
+function startChat(a,b){
+  const [l1,l2]=TOPICS[Math.random()*TOPICS.length|0](a,b);
+  for(const x of [a,b]){x.prev=x.mode;x.mode='chat';x.chat=14;x.cool[(x==a?b:a).name]=mins+150}
+  a.line=l1;b.line=l2;a.first=true;b.first=false;
+  remember(a,`Говорил(а) с ${esc(b.name)}: «${esc(l2)}»`);remember(b,`Говорил(а) с ${esc(a.name)}: «${esc(l1)}»`);
+  feed(`<b>${esc(a.name)}</b> и <b>${esc(b.name)}</b> разговаривают`);
+}
+
+/* ---------- ui ---------- */
+let lastL='',lastW='';
+function renderList(){
+  const h=agents.map((a,i)=>`<button class="row" data-i="${i}" aria-current="${a==sel}"><span class="dot" style="background:${esc(a.col)}"></span><span><b>${esc(a.name)} <small>· ${esc(a.role)}</small></b><small>${esc(status(a))}</small></span></button>`)
+  .join('');if(h!=lastL){lastL=h;$('#list').innerHTML=h}
+}
+const status=a=>a.mode=='walk'?`идёт: ${LOC[a.goal].n}`:a.mode=='chat'?`болтает · ${LOC[a.at]?.n||''}`:`${a.act} · ${LOC[a.at].n}`;
+function renderWho(){
+  if(!sel)return;const e=entry(sel);
+  const h=`<h3>${esc(sel.name)}</h3><div class="mute">${esc(sel.role)}</div>
+  <p><b>Сейчас:</b> ${esc(status(sel))}</p><p class="th">«${esc(sel.mode=='chat'?sel.line:sel.th)}»</p>
+  <div class="tools"><button id="fol" aria-pressed="${follow}">${follow?'Не следить':'Следить камерой'}</button></div>
+  <h2 style="margin-top:12px">План на день</h2><ol>${sel.plan.map(p=>`<li class="${p==e?'now':''}">${String(p[0]).padStart(2,'0')}:00 — ${esc(p[2])}, ${esc(LOC[p[1]].n)}</li>`).join('')}</ol>
+  <h2 style="margin-top:12px">Память</h2><ul>${sel.mem.length?sel.mem.map(m=>`<li><span class="mute">${m.t}</span> ${m.s}</li>`).join(''):'<li class="mute">Пока пусто</li>'}</ul>`;
+  if(h!=lastW){lastW=h;$('#who').innerHTML=h}
+}
+function select(a){sel=a;ring.visible=!!a;renderWho();renderList()}
+$('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(agents[b.dataset.i])};
+$('#who').onclick=e=>{if(e.target.id=='fol'){follow=!follow;renderWho()}};
+$('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
+$('#add').onsubmit=e=>{e.preventDefault();
+  const houses=LAYOUT.filter(k=>LOC[k].t=='house'),home=houses[Math.random()*houses.length|0];
+  const pick=a=>a[Math.random()*a.length|0],work=pick(['library','workshop','market','garden','hall','cafe']),fun=pick(['park','pond','market','forest']);
+  const a=addAgent({name:$('#nName').value.trim(),role:$('#nRole').value.trim(),col:$('#nCol').value,home,plan:[[0,home,'спит','Новое место, новые сны.'],[7,'cafe','завтракает','Надо со всеми познакомиться.'],[9,work,'работает','Осваиваюсь на новом месте.'],[13,'cafe','обедает','Здесь вкусно.'],[14,work,'работает','Кажется, у меня получается.'],[18,fun,'отдыхает','Хороший городок.'],[21,home,'спит','Завтра будет лучше.']]});
+  a.at=entry(a)[1];a.g.position.copy(spot(a.at));
+  feed(`В городок переехал(а) <b>${esc(a.name)}</b>`);e.target.reset();select(a);
+};
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(agents.map(a=>a.g),true)[0];if(hit)select(hit.object.userData.agent)});
+
+/* ---------- sky ---------- */
+const cNight=new THREE.Color(0x0d1830),cDay=new THREE.Color(0x9fd3f0),cDusk=new THREE.Color(0xf4a46a),sky=new THREE.Color();
+function lighting(){
+  const t=(mins%1440)/1440,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.2+0.25,0,1),dusk=Math.max(0,1-Math.abs(el)*4)*(el>-0.25?1:0);
+  sky.copy(cNight).lerp(cDay,day).lerp(cDusk,dusk*0.55);
+  scene.background=sky;scene.fog.color.copy(sky);stage.style.background='#'+sky.getHexString();
+  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*40,Math.max(6,Math.sin(ang)*45),18);
+  sun.intensity=0.15+day*0.9;sun.color.setHSL(0.1,0.6,0.6+day*0.35);
+  hemi.intensity=0.25+day*0.45;hemi.color.setHSL(0.6-day*0.0,0.4*(1-day),0.6+day*0.3);
+  const night=1-day;winMat.emissiveIntensity=night*1.1;bulbMat.color.setRGB(0.35+night*0.65,0.35+night*0.5,0.35+night*0.1);
+}
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+PEOPLE.forEach(p=>{const a=addAgent(p);a.at=entry(a)[1];a.g.position.copy(spot(a.at))});
+feed('Городок просыпается');
+let last=performance.now(),uiT=0,lastHour=-1;const v=new THREE.Vector3();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;const dm=dt*speed;mins+=dm;
+  const hr=Math.floor(mins/60);if(hr!=lastHour){lastHour=hr;if(hr%24==18)feed('В ратуше начинается вечернее собрание')}
+  for(const a of agents){
+    const e=entry(a);if(e[1]!=a.goal&&a.mode!='chat')goTo(a,e);
+    if(a.mode=='chat'){a.chat-=dm;a.bub.textContent=(a.first?a.chat>7:a.chat<=7)?a.line:'';if(a.chat<=0){a.mode=a.path.length?'walk':'stay';a.bub.textContent=''}}
+    else if(a.mode=='walk'){let step=dm*SPEED;
+      while(step>0&&a.path.length){const p=a.path[0],d=a.g.position.distanceTo(p);
+        if(d<=step){a.g.position.copy(p);a.path.shift();step-=d}else{v.subVectors(p,a.g.position).normalize();a.g.position.addScaledVector(v,step);a.g.rotation.y=Math.atan2(v.x,v.z);step=0}}
+      if(!a.path.length){a.mode='stay';a.at=a.goal;remember(a,`Пришёл(ла): ${esc(LOC[a.at].n)}, ${esc(a.act)}`)}
+    }
+    a.phase+=dt*(a.mode=='walk'?12:2);a.g.children[0].position.y=0.35+(a.mode=='walk'?Math.abs(Math.sin(a.phase))*0.12:0);
+  }
+  if(speed>0)for(let i=0;i<agents.length;i++)for(let j=i+1;j<agents.length;j++){const a=agents[i],b=agents[j];
+    if(a.mode=='chat'||b.mode=='chat'||(a.cool[b.name]||0)>mins)continue;
+    if(a.g.position.distanceTo(b.g.position)<1.6&&Math.random()<1-Math.exp(-dm*0.15))startChat(a,b)}
+  if(sel){ring.position.set(sel.g.position.x,0.08,sel.g.position.z);
+    if(follow){v.copy(sel.g.position).sub(controls.target).multiplyScalar(0.08);controls.target.add(v);camera.position.add(v)}}
+  controls.update();lighting();renderer.render(scene,camera);
+  const w=stage.clientWidth,h=stage.clientHeight;
+  for(const a of agents){v.copy(a.g.position);v.y+=2.1;v.project(camera);
+    a.lab.style.display=v.z<1?'':'none';a.lab.style.left=(v.x+1)/2*w+'px';a.lab.style.top=(1-v.y)/2*h+'px'}
+  uiT+=dt;if(uiT>0.4){uiT=0;$('#clock').textContent=`День ${Math.floor(mins/1440)+1} · ${hhmm(mins)}`;renderList();renderWho()}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
