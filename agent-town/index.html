@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Агентский городок</title>
-<meta name="claude:search" content="Интерактивная 3D-карта городка агентов: десятки жителей-помощников живут в своих домах по кварталам, разделённым рекой на личное и рабочее. Можно нажать на дом и увидеть, кто там живёт, смотреть сценки, где жители передают просьбы друг другу, а записи в календарь ставит один хранитель календаря. Время идёт по Дубаю, а разные роли хозяйки города появляются в своих кварталах по расписанию. Похоже на симуляцию генеративных агентов или уютную городскую диораму.">
+<meta name="claude:search" content="Интерактивная 3D-карта городка агентов: десятки жителей-помощников живут в своих домах по кварталам, разделённым рекой на личное и рабочее. Можно нажать на дом и увидеть, кто там живёт, смотреть, как жители сами разговаривают, помогают друг другу и запоминают произошедшее. Жители общаются сами, а время и освещение идут по Дубаю. Похоже на симуляцию генеративных агентов или уютную городскую диораму.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
 <style>
@@ -77,8 +77,8 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--ink);min-height:40px;padding:0 8px;border-radius:999px;cursor:pointer;max-width:230px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .plain{list-style:none;padding:0;margin:0}
-#cal li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
-#cal small{display:block;color:var(--mute);font-size:12px}
+#cal li,#hist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
+#cal small,#hist small{display:block;color:var(--mute);font-size:12px}
 #scene ol{padding-left:0;list-style:none;margin:8px 0 0}
 #scene li{font-size:14px;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--mute)}
 #scene li.done{color:var(--ink)}#scene li.cur{color:var(--ink);border-left-color:var(--acc);background:var(--accs)}
@@ -92,6 +92,7 @@ select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--
 .chk input{min-height:0;width:18px;height:18px;accent-color:var(--acc)}
 details.q{margin:2px 0}
 details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
+.mem li{font-size:13px;padding:2px 0}
 .who-ph{font-family:"Source Serif 4",Georgia,serif;font-size:16px;margin:10px 0;padding-left:12px;border-left:2px solid var(--acc)}
 .res{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;border-radius:0;min-height:44px}
 .res:last-child{border:0}
@@ -115,19 +116,6 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
       <button data-s="5" aria-pressed="false">5 мин/с</button>
       <button data-s="30" aria-pressed="false">30 мин/с</button>
     </div>
-    <label class="pill sel"><span class="vh">Перейти ко времени</span>
-      <select id="jump">
-        <option value="">Перейти ко времени…</option>
-        <option value="now">Сейчас в Дубае</option>
-        <option value="2,7,40">Вт 7:40 · Саша AI PM</option>
-        <option value="1,10,0">Пн 10:00 · Lead Саша</option>
-        <option value="1,18,10">Пн 18:10 · Саша Fit</option>
-        <option value="1,20,40">Пн 20:40 · Сашуля</option>
-        <option value="3,19,10">Ср 19:10 · Саша-подруга</option>
-        <option value="4,19,40">Чт 19:40 · Саша-билдер</option>
-        <option value="0,11,0">Вс 11:00 · Воскресная Саша</option>
-      </select>
-    </label>
     <button id="aiBtn" class="pill" hidden aria-pressed="false">Включить ИИ</button>
     <span id="aiState" class="pill" hidden>ИИ думает…</span>
   </div>
@@ -150,10 +138,12 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
     <ul id="cal" class="plain"><li class="mute">Пока пусто. Записи ставит только Тим.</li></ul>
   </section>
   <section>
-    <h2>Сценки</h2>
-    <label class="mute chk"><input type="checkbox" id="auto" checked> Играть сами по времени</label>
-    <div id="scenes"></div>
-    <div class="tools"><button id="aiScene" type="button" hidden>Придумать сценку с ИИ</button></div>
+    <h2>Жизнь города</h2>
+    <label class="mute chk"><input type="checkbox" id="auto" checked> Жители общаются сами</label>
+    <p class="note" id="lifeNote"></p>
+    <div class="tools"><button id="nextScene" type="button">Следующая сценка</button><button id="resetTown" type="button">Начать историю заново</button></div>
+    <h2 style="margin-top:14px">История</h2>
+    <ul id="hist" class="plain"><li class="mute">Пока ничего не произошло.</li></ul>
   </section>
   <section>
     <h2>Жители</h2>
@@ -201,13 +191,13 @@ Object.assign(LOC.clinic,{x:LOC.clinic.x-1.2,w:5});Object.assign(LOC.pharmacy,{x
 const HAIR=['#3b2a22','#1f1b19','#8a4a2a','#d9b26f','#a19d96','#5b3a2a','#c47a3c'];
 // id, name, role, home, hair, hairstyle, prop, character, phrase, colour, schedule
 const R=[
- ['sasha_home','Сашуля','Домашняя Саша','home',0,2,'cup','Отдыхает и пишет Мэру. Тёплая и прямолинейная, когда устала — пишет «всееее».','Мне нужна помощь, но коротко 🙂','#e07a5f','Всё время, когда другие Саши не на смене'],
- ['sasha_lead','Lead Саша','Lead PO, Cards & Lending, UP by CBD','office',0,2,'laptop','Держит фокус и ведёт продукт. Всегда с ноутбуком.','Давай по делу: что, кто, когда.','#c96442','Пн–Пт 9:00–18:00'],
- ['sasha_fit','Саша Fit','Саша в спортзале','gym',0,2,'band','В спортивной форме, бодрая.','Пятница — тренировка, потом ужин.','#2fa36b','Пн и Пт 18:00–20:00'],
- ['sasha_build','Саша-билдер','Строит агентов, придумала этот город','agentlab',0,2,'tools','Изобретает и собирает новых агентов.','А давай сделаем агента, который…','#8e5bd6','Вт и Чт 19:00–22:00, Сб 10:00–12:00'],
- ['sasha_aipm','Саша AI PM','Учится на AI-продакта','career',0,2,'glasses','Любопытная, просит объяснять без жаргона.','Объясни так, будто я не разработчик.','#3a7bd5','Пн–Пт 7:00–9:00'],
- ['sasha_friend','Саша-подруга','Среда — коллеги, суббота — друзья','cafe',0,2,'bag','Душа компании. Среда вечером — коллеги, суббота — друзья.','Суббота занята — я с девочками.','#e8a23a','Ср 19:00–22:00, Сб 13:00–22:00'],
- ['sasha_sun','Воскресная Саша','Саша в воскресенье','sunday',0,2,'book','В гамаке с книжкой или фильмом.','Сегодня я только для себя.','#d98ba0','Вс 8:00–22:00'],
+ ['sasha_home','Сашуля','Домашняя Саша','home',0,2,'cup','Отдыхает и пишет Мэру. Тёплая и прямолинейная, когда устала — пишет «всееее».','Мне нужна помощь, но коротко 🙂','#e07a5f'],
+ ['sasha_lead','Lead Саша','Lead PO, Cards & Lending, UP by CBD','office',0,2,'laptop','Держит фокус и ведёт продукт. Всегда с ноутбуком.','Давай по делу: что, кто, когда.','#c96442'],
+ ['sasha_fit','Саша Fit','Саша в спортзале','gym',0,2,'band','В спортивной форме, бодрая.','Пятница — тренировка, потом ужин.','#2fa36b'],
+ ['sasha_build','Саша-билдер','Строит агентов, придумала этот город','agentlab',0,2,'tools','Изобретает и собирает новых агентов.','А давай сделаем агента, который…','#8e5bd6'],
+ ['sasha_aipm','Саша AI PM','Учится на AI-продакта','career',0,2,'glasses','Любопытная, просит объяснять без жаргона.','Объясни так, будто я не разработчик.','#3a7bd5'],
+ ['sasha_friend','Саша-подруга','Подруга','cafe',0,2,'bag','Душа компании. Среда вечером — коллеги, суббота — друзья.','Суббота занята — я с девочками.','#e8a23a'],
+ ['sasha_sun','Воскресная Саша','Саша в воскресенье','sunday',0,2,'book','В гамаке с книжкой или фильмом.','Сегодня я только для себя.','#d98ba0'],
  ['mark','Мэр Марк','Личный координатор','townhall',1,0,'hat','Принимает любой личный запрос и отдаёт его одному помощнику. Невозмутимый, говорит минимум слов.','Принял. Передаю Доктору Анне.'],
  ['tim','Тим','Календарь и записи','tower',5,0,'clip','Единственный, кто ведёт календарь и записи: задачи («Мои задачи»), визиты к врачам, тренировки, салон, такси. Принимает записки от всех жителей. Аккуратный, обожает пустые воскресенья.','Записал. Воскресенье не трогал.'],
  ['mia','Мия','Личная почта','post',3,3,'paper','Ведёт личный Gmail: письма, документы, счета. Убирает промо и радуется только по-настоящему крутым распродажам Platinumlist.','Лишнее убрала. Из важного — одно письмо.'],
@@ -249,33 +239,6 @@ const R=[
  ['newt','Ньют','Новости AI','newsstand',0,0,'paper','Новости AI простыми словами, по запросу.','Три новости, ноль жаргона.']
 ];
 const A={},agents=[];
-
-/* ---------- scenes: [who,text] say · [who,'@loc'] walk · ['>',from,to] note · ['T',entry] Tim records ---------- */
-const SC=[
- {t:'Визит к врачу',need:'sasha_home',at:[1,20,30],s:[['sasha_home','Плечо ноет уже неделю. Мне нужна помощь, но коротко 🙂'],['mark','Принял. Передаю Доктору Анне.'],['>','mark','anna'],['anna','Лучше к ортопеду. Передаю Тиму — пусть найдёт время.'],['lina','Нашла. Вот этот документ — прошлый снимок.'],['dana','В сети. Форму заполнила, проверь.'],['>','anna','tim'],['T','Ортопед — чт 18:00']]},
- {t:'Рецепт',need:'sasha_home',at:[5,21,0],s:[['sasha_home','Врач выписал рецепт. Где купить?'],['mark','Принял. Передаю Полу.'],['>','mark','paul'],['paul','Есть в аптеке рядом с домом.'],['sasha_home','Идеально, без такси 🙂']]},
- {t:'Еда без готовки',need:'sasha_home',at:[6,12,20],s:[['sasha_home','Хочу есть нормально, но не готовить.'],['mark','Принял. Передаю Норе.'],['>','mark','nora'],['nora','Добавь к обеду рыбу или сыр — и уже отлично.'],['nora','Белок в каждый приём. Без цифр и калорий.']]},
- {t:'План тренировок',need:'sasha_home',at:[6,9,0],s:[['sasha_home','Хочу тренироваться регулярно, а сама не соберусь. Всееее.'],['mark','Принял. Передаю Рите.'],['>','mark','rita'],['rita','План на неделю готов. Несу Тиму.'],['rita','@tower'],['T','Спортзал — пн и пт 18:30']]},
- {t:'Понедельник в зале',d:[1],need:'sasha_fit',at:[1,18,15],s:[['sasha_fit','Я на месте. Что сегодня?'],['max','Сегодня ноги. Без героизма, но честно.'],['kim','Десять минут растяжки — и плечи скажут спасибо.'],['sasha_fit','Договорились.']]},
- {t:'Пятница',d:[5],need:'sasha_fit',at:[5,18,15],s:[['sasha_fit','Пятница — тренировка, потом ужин.'],['sam','Выезжай в 19:55 — к ужину успеешь.'],['>','sam','tim'],['T','Такси 19:55: спортзал → дом']]},
- {t:'Салон в один заход',need:'sasha_home',at:[4,18,10],s:[['lola','Пора к косметологу. Передаю Тиму.'],['>','lola','tim'],['june','Брови пора подправить. Стрижку пока не надо.'],['>','june','tim'],['sasha_home','Лучше в один день 🙂'],['T','Косметолог 10:00 и брови 10:45 — сб']]},
- {t:'Святое воскресенье',d:[0],need:'sasha_sun',at:[0,11,0],s:[['sasha_sun','Сегодня я только для себя.'],['sasha_sun','Может, одним глазом глянуть почту…'],['sonya','Дела? В воскресенье? Не пущу.'],['sonya','Бранч, вода, спа, книга или кино — выбирай.'],['tim','Записал. Воскресенье не трогал.']]},
- {t:'Воскресное кино',d:[0],need:'sasha_sun',at:[0,19,0],s:[['sasha_sun','Хочу кино под плед.'],['sonya','Никаких дел, только кино.'],['wes','Сегодня что-то симметричное и странное.'],['wes','«Отель „Гранд Будапешт“». Или «Вечное сияние».']]},
- {t:'Суббота с девочками',d:[6],need:'sasha_friend',at:[6,13,30],s:[['sasha_friend','Суббота занята — я с девочками. Куда идём?'],['ava','Есть одна выставка — тебе понравится.'],['sam','Выезжай в 15:20 — успеешь с кофе.'],['>','sam','tim'],['T','Такси 15:20 → выставка']]},
- {t:'Подарок для Оскара',need:'sasha_home',at:[3,18,15],s:[['sasha_home','У Оскара скоро праздник.'],['mark','Принял. Передаю Нике.'],['>','mark','nika'],['nika','Идея на полке. Достану, когда скажешь.'],['sasha_home','Доставай 🙂']]},
- {t:'Уборка',need:'sasha_home',at:[6,8,30],s:[['sasha_home','Дома бардак. Всееее.'],['mark','Принял. Передаю Робину.'],['>','mark','robin'],['robin','Полы? Найду, кто помоет.'],['robin','Клининг нашёл. Время — Тиму.'],['>','robin','tim'],['T','Клининг — вт 18:00']]},
- {t:'Без экрана',need:'sasha_home',at:[5,21,30],s:[['sasha_home','Устала от экранов.'],['mark','Принял. Передаю Элле.'],['>','mark','ella'],['ella','Как насчёт чего-то руками?'],['ella','Глина, акварель или пазл на тысячу деталей.']]},
- {t:'Почта и счета',need:'sasha_home',at:[1,21,0],s:[['mia','Лишнее убрала. Из важного — одно письмо.'],['mia','И Platinumlist: распродажа, по-настоящему крутая.'],['sasha_home','А счета?'],['mark','Принял. Передаю Виктору.'],['>','mark','victor'],['victor','Чай, счета, полчаса — и свободна.'],['>','victor','tim'],['T','Счета с Виктором — сб 9:00']]},
- {t:'Бриф',need:'sasha_home',at:[4,18,35],s:[['sasha_home','Что важного? Коротко.'],['mark','Принял. Передаю Бену.'],['>','mark','ben'],['ben','Только главное, три строчки.'],['ben','Ортопед в четверг. Счета в субботу. Воскресенье пустое.']]},
- {t:'Новая фича',need:'sasha_lead',at:[2,10,0],s:[['sasha_lead','Давай по делу: что, кто, когда.'],['eva','Поняла. Это к Феликсу.'],['>','eva','felix'],['felix','Фича готова, пробелы подсветил.'],['vera','Хорошо. А кто должен сказать «да»?'],['sasha_lead','Risk и комплаенс. Нужна встреча.'],['eva','Время — через Тима.'],['>','eva','tim'],['T','Синк с Risk — ср 11:00']]},
- {t:'Лимит показывает ноль',need:'sasha_lead',at:[3,14,0],s:[['sasha_lead','В приложении лимит показывает ноль.'],['eva','Поняла. Это к Белле.'],['>','eva','bella'],['bella','Шаги, ожидание, факт. Баг пойман.'],['karl','Короче: лимит считается так.'],['karl','Доступно — это лимит минус холды. Один холд завис.'],['steve','Спринт: зелёный, два жёлтых. Баг влезет.']]},
- {t:'После встречи',need:'sasha_lead',at:[4,16,0],s:[['leo','Я всё записал, можешь не конспектировать.'],['sabina','Вот о чём договорились, в пяти строчках.'],['dan','В эфире: что вчера решили.'],['tina','Твоих — пять, чужих — три.'],['chris','Visa молчит. Черновик follow-up готов.'],['liza','Звучит как ты, а не как робот.'],['sasha_lead','Отправляем.']]},
- {t:'Пуш про карту',need:'sasha_lead',at:[1,11,0],s:[['sasha_lead','Нужен пуш про новую карту.'],['eva','Поняла. Это к Миле.'],['>','eva','mila'],['mila','Запрос собран, CTA на месте.'],['mila','Дату запуска — Тиму.'],['>','mila','tim'],['T','Запуск пуша — вт 10:00']]},
- {t:'Почему async',need:'sasha_lead',at:[5,15,0],s:[['sasha_lead','Почему этот вызов async?'],['eva','Поняла. Это к Адаму.'],['>','eva','adam'],['adam','Async — это как заказ в кафе по номерку.'],['kai','У Кейгана на это есть глава.']]},
- {t:'Утро AI PM',need:'sasha_aipm',at:[2,7,30],s:[['sasha_aipm','Объясни так, будто я не разработчик.'],['newt','Три новости, ноль жаргона.'],['grace','Это готовый кейс — давай оформим.'],['sasha_aipm','Кейс про лимиты? Беру.']]},
- {t:'Новый агент',need:'sasha_build',at:[4,19,30],s:[['sasha_build','А давай сделаем агента, который…'],['sasha_build','…сам собирает мне утренний бриф.'],['ben','Только главное, три строчки. Я в деле.'],['tim','Если он захочет ставить встречи — только через меня.']]},
- {t:'Среда с коллегами',d:[3],need:'sasha_friend',at:[3,19,5],s:[['sasha_friend','Среда — вечер с коллегами!'],['sasha_friend','Суббота занята — я с девочками. А сегодня — с вами.'],['sam','Обратно — в 22:10, к сну успеешь.'],['>','sam','tim'],['T','Такси 22:10: кафе → дом']]}
-];
 
 /* ---------- three ---------- */
 const stage=$('#stage');
@@ -447,7 +410,7 @@ R.forEach(([id,n,r,l,h,hs,p,ch,f,col,sch])=>{
   if(hs==3)mesh(B(0.44,0.42,0.14),hm,0,0.84,-0.17,g);
   addProp(g,p,m);
   const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=n;$('#labels').append(lab);
-  const a={id,n,r,l,ch,f,col:color,sch,sasha,q:sasha?'sasha':LOC[l].q,g,lab,bub:lab.querySelector('.bub'),path:[],mode:'stay',shown:!sasha,talk:[],say:'',bt:0,lane:rnd(-0.3,0.3),phase:rnd(0,6),busy:0,arrive:null};
+  const a={id,n,r,l,ch,f,col:color,sasha,q:sasha?'sasha':LOC[l].q,g,lab,bub:lab.querySelector('.bub'),path:[],mode:'stay',shown:true,talk:[],mem:[],say:'',bt:0,lane:rnd(-0.3,0.3),phase:rnd(0,6),busy:0,arrive:null};
   a.nm=lab.querySelector('.nm');g.traverse(o=>o.userData.agent=a);g.visible=a.shown;A[id]=a;agents.push(a);
 });
 // home spots: residents of a place stand in a row in front of it
@@ -466,7 +429,7 @@ function bfs(a,b){const K=c=>c[0]+','+c[1],prev=new Map([[K(a),null]]),q=[a];
   while(q.length){const c=q.shift();if(c[0]==b[0]&&c[1]==b[1])break;
     for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+dx,c[1]+dz];if(isRoad(...n)&&!prev.has(K(n))){prev.set(K(n),c);q.push(n)}}}
   const out=[];let c=b;while(c){out.unshift(c);c=prev.get(K(c))}return out}
-function walk(a,dst){return new Promise(res=>{
+function walk(a,dst){if(a.arrive){const r=a.arrive;a.arrive=null;r()}return new Promise(res=>{
   const cells=bfs(near(a.g.position),near(dst));
   a.path=cells.map(c=>new THREE.Vector3(Wx(c[0])+a.lane,c[0]==RC?0.16:0.06,Wz(c[1])+a.lane));a.path.push(dst.clone());a.mode='walk';a.arrive=res})}
 const walkTo=(a,locKey)=>{const L=LOC[locKey];return walk(a,new THREE.Vector3(L.x+rnd(-0.8,0.8),0.27,L.z+(L.k=='pharmacy'?2.2:2.5)))};
@@ -475,30 +438,12 @@ const walkHome=a=>walk(a,homeSpot(a));
 /* ---------- Dubai time & which Sasha is on ---------- */
 function dubaiNow(){const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dubai',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;
   return [['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),+p.hour%24,+p.minute]}
-let mins=0,speed='live',live=true,sel=null,selLoc=null,follow=false,curSasha=null;
+let mins=0,speed='live',sel=null,selLoc=null,follow=false;
 const setTime=(d,h,m)=>{mins=d*1440+h*60+m};
 const wd=()=>Math.floor(mins/1440)%7,hod=()=>(mins%1440)/60;
 const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const stamp=()=>`${DAYS[wd()]} ${hhmm(mins)}`;
-function activeSasha(){const d=wd(),h=hod(),wk=d>=1&&d<=5;
-  if(d==0&&h>=8&&h<22)return'sasha_sun';
-  if(wk&&h>=9&&h<18)return'sasha_lead';
-  if(wk&&h>=7&&h<9)return'sasha_aipm';
-  if((d==1||d==5)&&h>=18&&h<20)return'sasha_fit';
-  if((d==3&&h>=19&&h<22)||(d==6&&h>=13&&h<22))return'sasha_friend';
-  if(((d==2||d==4)&&h>=19&&h<22)||(d==6&&h>=10&&h<12))return'sasha_build';
-  return'sasha_home'}
 function show(a,v){a.shown=v;a.g.visible=v;if(!v)a.lab.style.display='none'}
-function switchSasha(id,instant){
-  const prev=curSasha?A[curSasha]:null,next=A[id];curSasha=id;
-  if(instant||!prev){for(const a of agents)if(a.sasha){show(a,a.id==id);a.path=[];a.mode='stay';a.g.position.copy(homeSpot(a))}return}
-  feed(`<b>${esc(next.n)}</b> выходит на смену: ${esc(LOC[next.l].n)}`);
-  const home=homeSpot(A.sasha_home);
-  const bringNext=()=>{show(next,true);if(next.id=='sasha_home'){next.g.position.copy(home);return}next.g.position.copy(home);walkHome(next)};
-  if(prev.id=='sasha_home'){show(prev,false);bringNext();return}
-  walk(prev,home).then(()=>{if(curSasha!=prev.id){show(prev,false);prev.g.position.copy(homeSpot(prev))}if(next.id=='sasha_home'&&curSasha==next.id)bringNext()});
-  if(next.id!='sasha_home')bringNext();
-}
 
 /* ---------- feed / timers ---------- */
 function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${stamp()}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>30)$('#feed').lastChild.remove()}
@@ -510,29 +455,67 @@ const notes=[];const noteGeo=B(0.4,0.03,0.3),noteMat=M(0xffffff);
 function flyNote(from,to){return new Promise(res=>{const m=mesh(noteGeo,noteMat,0,0,0);m.castShadow=true;
   const a=from.g.position.clone().setY(2.6),b=to.g.position.clone().setY(2.6);notes.push({m,a,b,t:0,dur:1.4,res})})}
 
-/* ---------- scenes ---------- */
-let scene_=null,lastScene=-1e9,realT=0;const calendar=[];
+/* ---------- scenes (written live by the AI from characters, rules and history) ---------- */
+let scene_=null,lastScene=-1e9,realT=0,calendar=[],hist=[],gen=null,lastFail=-1e9,idleT=0;const lastInit={};
+const KEY='agent-town-v2';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cal:calendar.slice(0,40),hist:hist.slice(0,40),mem:Object.fromEntries(agents.map(a=>[a.id,a.mem.slice(0,12)]))}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;calendar=d.cal||[];hist=d.hist||[];for(const a of agents)a.mem=(d.mem&&d.mem[a.id])||[]}catch(e){}}
+function remember(a,t){a.mem.unshift({t:stamp(),s:String(t).slice(0,140)});a.mem.length=Math.min(a.mem.length,12)}
 function say(a,text,dur=2.8){a.say=text;a.bt=dur;a.bub.textContent=text}
-async function play(sc,manual){
-  if(scene_){if(!manual)return;scene_.stop=true;await new Promise(r=>{const t=setInterval(()=>{if(!scene_){clearInterval(t);r()}},60)})}
-  if(manual&&activeSasha()!=sc.need){setTime(...sc.at);switchSasha(activeSasha(),true);feed(`Время перемотано: ${DAYS[sc.at[0]]} ${hhmm(sc.at[1]*60+sc.at[2])}`)}
-  scene_={sc,i:-1,who:new Set()};sc.played=true;feed(`Сценка: <b>${esc(sc.t)}</b>`);
+async function play(sc){
+  if(scene_){scene_.stop=true;await new Promise(r=>{const t=setInterval(()=>{if(!scene_){clearInterval(t);r()}},60)})}
+  scene_={sc,i:-1,who:new Set()};feed(`<b>${esc(sc.t)}</b>`);
   for(const st of sc.s)for(const x of st)if(A[x])scene_.who.add(x);
-  renderScenes();renderScene();
-  const moved=new Set();
-  for(let i=0;i<sc.s.length;i++){if(scene_.stop)break;const st=sc.s[i];scene_.i=i;renderScene();
+  renderScene();
+  const moved=new Set();let done=0;
+  for(let i=0;i<sc.s.length;i++){if(scene_.stop)break;const st=sc.s[i];scene_.i=i;renderScene();done=i+1;
     if(st[0]=='>'){await flyNote(A[st[1]],A[st[2]]);continue}
-    if(st[0]=='T'){const tim=A.tim;say(tim,`Готово. ${st[1]}.`);calendar.unshift({e:st[1],at:stamp(),sc:sc.t});renderCal();feed(`<b>Тим</b> записал: ${esc(st[1])}`);await wait(2800);continue}
+    if(st[0]=='T'){say(A.tim,`Готово. ${st[1]}.`);calendar.unshift({e:st[1],at:stamp(),sc:sc.t});renderCal();feed(`<b>Тим</b> записал: ${esc(st[1])}`);await wait(2800);continue}
     const a=A[st[0]];
     if(st[1][0]=='@'){moved.add(a);await walkTo(a,st[1].slice(1));continue}
     say(a,st[1]);feed(`<b>${esc(a.n)}</b>: «${esc(st[1])}»`);await wait(Math.min(4200,1600+st[1].length*45));
   }
   scene_.i=sc.s.length;renderScene();
   for(const a of moved)walkHome(a);
-  scene_=null;lastScene=realT;renderScenes();
+  if(done==sc.s.length){
+    for(const id of scene_.who){const m=sc.mem&&sc.mem[id];remember(A[id],m||sc.sum||sc.t)}
+    hist.unshift({t:sc.t,sum:sc.sum||'',at:stamp()});hist.length=Math.min(hist.length,40);save();renderHist()}
+  scene_=null;lastScene=realT;
 }
-function pickScene(){const act=activeSasha(),h=hod();if(h<7||h>=23)return null;
-  const ok=SC.filter(s=>s.need==act&&(!s.d||s.d.includes(wd())));if(!ok.length)return null;const fresh=ok.filter(s=>!s.played);return pick(fresh.length?fresh:ok)}
+function chooseInit(){const pool=[...agents].sort((x,y)=>(lastInit[x.id]||0)-(lastInit[y.id]||0));return pick(pool.slice(0,10))}
+async function generate(){
+  const init=chooseInit();lastInit[init.id]=Date.now();
+  const roster=agents.map(a=>`${a.id} — ${a.n}: ${a.r}; ${LOC[a.l].n}; ${a.ch} Голос: «${a.f}»`).join('\n');
+  const recent=hist.slice(0,8).map(h=>`- ${h.at} «${h.t}»: ${h.sum}`).join('\n')||'пока ничего';
+  const cal=calendar.slice(0,8).map(c=>`- ${c.e}`).join('\n')||'пусто';
+  const im=init.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто';
+  const r=await ask(`Ты ведёшь жизнь 3D-городка агентов Саши. Жители — её помощники и её собственные роли. Они живут сами: общаются, помогают друг другу и Саше; у них развиваются отношения, привычки и сюжеты.
+Правила города: ${RULES}
+Сейчас ${nowText()}.
+Жители (id — имя: роль; место; характер. «Голос» — пример того, как житель говорит; не повторяй его дословно):
+${roster}
+Что уже было в городе (новое сверху):
+${recent}
+Календарь Тима:
+${cal}
+Сценку начинает ${init.n} (${init.id}). Память этого жителя: ${im}.
+Что происходит дальше? Жители живут как хотят: сами решают, с кем говорить, куда идти и что делать, исходя из своих характеров, задач и прошлого. 3–7 шагов, 2–4 жителя. Развивай прошлые сюжеты или начни новый, не повторяй уже сказанное и не используй фирменные фразы дословно. Учитывай день недели и время суток.
+Реплики короткие (до 16 слов), тёплые и по делу, без воды и нотаций.
+Верни только JSON: {"title":"короткое название","summary":"что произошло, одной фразой","steps":[{"who":"id","say":"реплика"},{"go":["id","ключ места"]},{"note":["id_от","id_кому"]},{"tim":"запись в календарь"}],"memories":{"id":"что этот житель запомнит, до 12 слов"}}
+Ключи мест: ${Object.keys(LOC).join(', ')}`,'default',true);
+  const ids=new Set(agents.map(a=>a.id)),ok=id=>ids.has(id);
+  let s=[];for(const x of(r&&r.steps)||[]){
+    if(x&&ok(x.who)&&typeof x.say=='string'&&x.say.trim())s.push([x.who,x.say.trim().slice(0,180)]);
+    else if(x&&Array.isArray(x.go)&&ok(x.go[0])&&LOC[x.go[1]])s.push([x.go[0],'@'+x.go[1]]);
+    else if(x&&Array.isArray(x.note)&&ok(x.note[0])&&ok(x.note[1]))s.push(['>',x.note[0],x.note[1]]);
+    else if(x&&typeof x.tim=='string'&&x.tim.trim())s.push(['T',x.tim.trim().slice(0,80)])}
+  if(s.filter(x=>A[x[0]]&&x[1][0]!='@').length<2)throw new Error('empty');
+  const mem={};if(r.memories&&typeof r.memories=='object')for(const[k,v]of Object.entries(r.memories))if(ids.has(k)&&typeof v=='string')mem[k]=v;
+  return{t:String(r.title||'Без названия').slice(0,60),sum:String(r.summary||'').slice(0,160),s,mem}
+}
+function nextScene(){if(gen||!aiReady())return;gen=generate().then(sc=>play(sc)).catch(()=>{lastFail=realT;feed('ИИ задумался, продолжим чуть позже')}).finally(()=>{gen=null})}
+function idleVisit(){const pool=agents.filter(a=>a.mode=='stay'&&!(scene_&&scene_.who.has(a.id)));if(!pool.length)return;
+  const a=pick(pool),L=pick(Object.values(LOC).filter(L=>L.k!=a.l&&(L.q==a.q||Math.random()<0.3)));walkTo(a,L.k).then(()=>wait(4000)).then(()=>{if(!(scene_&&scene_.who.has(a.id))&&a.mode=='stay')walkHome(a)})}
 
 /* ---------- AI ---------- */
 let ai=null,aiOn=false,aiBusy=0,aiBlock=0;
@@ -542,12 +525,12 @@ async function ask(input,tier='default',json=false){aiBusy++;$('#aiState').hidde
   catch(e){if(e&&e.code=='rate_limited'){aiBlock=Date.now()+60000;feed('ИИ просит минутку передышки')}
     if(e&&e.code=='not_granted'){aiOn=false;aiBtn.setAttribute('aria-pressed',false);aiBtn.textContent='Включить ИИ';feed('Доступ к ИИ не разрешён')}throw e}
   finally{aiBusy--;$('#aiState').hidden=!aiBusy;renderTalk()}}
-aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';renderTalk();$('#aiScene').hidden=!aiOn};
+aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';renderTalk();renderLife()};
 try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x){ai=x;aiBtn.hidden=false;renderTalk()}}).catch(()=>{})}catch(e){}
 const nowText=()=>`${DAYF[wd()]}, ${hhmm(mins)} по Дубаю`;
 function persona(a){return a.sasha
-  ?`Ты — ${a.n}, одна из ролей самой Саши (${a.r}). Твоё место: ${LOC[a.l].n}. Когда ты на смене: ${a.sch}. Характер: ${a.ch} Твоя фраза: «${a.f}».`
-  :`Ты — ${a.n}, житель городка агентов Саши. Роль: ${a.r}. Место: ${LOC[a.l].n} (${QN[a.q]}). Характер: ${a.ch} Твоя фирменная фраза: «${a.f}».`}
+  ?`Ты — ${a.n}, одна из ролей самой Саши (${a.r}). Твоё место: ${LOC[a.l].n}. Характер: ${a.ch} Голос (пример, не повторяй дословно): «${a.f}». Память: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`
+  :`Ты — ${a.n}, житель городка агентов Саши. Роль: ${a.r}. Место: ${LOC[a.l].n} (${QN[a.q]}). Характер: ${a.ch} Голос (пример, не повторяй дословно): «${a.f}». Память: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`}
 $('#tForm').onsubmit=async e=>{e.preventDefault();const a=sel,q=$('#tIn').value.trim();if(!a||!q||a.busy||!aiReady())return;
   $('#tIn').value='';a.talk.push({role:'user',content:q});a.busy=1;renderTalk();
   const msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
@@ -556,46 +539,23 @@ $('#tForm').onsubmit=async e=>{e.preventDefault();const a=sel,q=$('#tIn').value.
 Сейчас ${nowText()}. С тобой говорит сама Саша. Отвечай по-русски, 1–3 коротких предложения, тепло и по делу, в своём характере. ${a.id=='tim'?'Если просят записать — запиши и ответь «Готово» с временем.':'Если нужно время, визит, тренировка или поездка — не записывай сам, скажи, что передаёшь Тиму.'} Не говори, что ты ИИ.
 
 Саша: ${msgs[0].content}`;
-  try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7)}
+  try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7);remember(a,`Саша спросила: «${q.slice(0,80)}»`);save()}
   catch(err){a.talk.pop();$('#tIn').value=q}
   a.busy=0;renderTalk()};
-$('#aiScene').onclick=async()=>{if(!aiReady())return;const b=$('#aiScene');b.disabled=true;
-  const act=activeSasha(),sunday=wd()==0;
-  const roster=agents.map(a=>`${a.id} — ${a.n}, ${a.r}, ${LOC[a.l].n}. Фраза: «${a.f}»`).join('\n');
-  try{const r=await ask(`${RULES}
-Сейчас ${nowText()}. На смене: ${A[act].n} (${act}).
-Жители (id — имя, роль, место, фраза):
-${roster}
-Придумай новую короткую сценку из 4–7 шагов с 2–5 жителями по правилам города. Если в сценке есть Саша — только ${act}. Личный запрос Саши идёт через mark, рабочий — через eva. Если нужно время, визит, тренировка или поездка — житель передаёт записку Тиму, и последний шаг — запись Тима. ${sunday?'Сегодня воскресенье: никто не работает, без рабочих тем и без записей в календарь.':''}
-Реплики до 14 слов, тепло и по делу.
-Верни только JSON: {"title":"...","steps":[{"who":"id","say":"реплика"},{"note":["id_от","id_кому"]},{"tim":"короткая запись в календарь"}]}`,'default',true);
-    const ids=new Set(agents.map(a=>a.id)),work=new Set(agents.filter(a=>a.q=='work'||a.q=='career'||a.id=='sasha_lead').map(a=>a.id));
-    let s=[];for(const x of(r&&r.steps)||[]){
-      if(x.who&&ids.has(x.who)&&typeof x.say=='string'&&!(x.who.startsWith('sasha')&&x.who!=act))s.push([x.who,x.say.slice(0,160)]);
-      else if(Array.isArray(x.note)&&ids.has(x.note[0])&&ids.has(x.note[1]))s.push(['>',x.note[0],x.note[1]]);
-      else if(typeof x.tim=='string')s.push(['T',x.tim.slice(0,80)])}
-    if(sunday)s=s.filter(x=>x[0]!='T'&&!(x[0]=='>'&&x[2]=='tim')&&!work.has(x[0]));
-    const ti=s.findIndex(x=>x[0]=='T'),tims=s.filter(x=>x[0]=='T');
-    const last=ti<0?null:[...s.slice(0,ti)].reverse().find(x=>A[x[0]]&&x[0]!='tim');s=s.filter(x=>x[0]!='T');
-    if(tims.length){if(!s.some(x=>x[0]=='>'&&x[2]=='tim'))s.push(['>',last?last[0]:'mark','tim']);s.push(tims[0])}
-    if(s.length<2)throw new Error('empty');
-    const sc={t:String(r.title||'Новая сценка').slice(0,60)+' · ИИ',need:act,at:[wd(),Math.floor(hod()),0],s,ai:1};SC.push(sc);renderScenes();play(sc,true)}
-  catch(e){feed('Не получилось придумать сценку, попробуй ещё раз')}
-  b.disabled=false};
-
 /* ---------- UI ---------- */
 function renderTalk(){const t=$('#talk');if(!sel){t.hidden=true;return}t.hidden=false;$('#tName').textContent=sel.n;
   $('#tLog').innerHTML=sel.talk.map(m=>m.role=='user'?`<p class="u">${esc(m.content)}</p>`:`<p class="c"><b>${esc(sel.n)}</b>${esc(m.content)}</p>`).join('')+(sel.busy?'<p class="c mute">…</p>':'');
   const ok=aiReady();$('#tIn').disabled=!ok;$('#tForm button').disabled=!ok||!!sel.busy;
   $('#tNote').textContent=!ai?'Разговор с ИИ работает в опубликованной странице в Claude.':!aiOn?'Включи ИИ вверху, чтобы жители отвечали.':''}
 const dot=a=>`<span class="dot" style="background:${esc(a.col)}"></span>`;
-function stateOf(a){if(a.sasha&&!a.shown)return`не на смене · ${a.sch}`;if(scene_&&scene_.who.has(a.id))return'в сценке';if(a.mode=='walk')return'идёт';return LOC[a.l].n}
+function stateOf(a){if(scene_&&scene_.who.has(a.id))return'общается';if(a.mode=='walk')return'идёт';return LOC[a.l].n}
 let lastSelH='';const setSel=h=>{if(h!=lastSelH){lastSelH=h;$('#sel').innerHTML=h}};
 function renderSel(){
   if(sel){const a=sel;setSel(`<h3>${esc(a.n)}</h3><div class="mute">${esc(a.r)}</div>
-    <p class="who-ph">«${esc(a.f)}»</p><p class="kv">${esc(a.ch)}</p>
+    <p class="who-ph">${esc(a.f)}</p><p class="kv">${esc(a.ch)}</p>
     <p class="kv"><b>Живёт:</b> <button class="linkb" data-loc="${a.l}">${esc(LOC[a.l].n)}</button> · ${esc(QN[a.q])}</p>
-    ${a.sasha?`<p class="kv"><b>На смене:</b> ${esc(a.sch)}</p>`:''}<p class="kv"><b>Сейчас:</b> ${esc(stateOf(a))}</p>
+    <p class="kv"><b>Сейчас:</b> ${esc(stateOf(a))}</p>
+    <p class="kv"><b>Память</b></p><ul class="plain mem">${a.mem.length?a.mem.slice(0,6).map(m=>`<li><span class="mute">${esc(m.t)}</span> ${esc(m.s)}</li>`).join(''):'<li class="mute">Пока пусто</li>'}</ul>
     <div class="tools"><button id="fol" aria-pressed="${follow}">${follow?'Не следить':'Следить камерой'}</button></div>`);return}
   if(selLoc){const L=LOC[selLoc],ids=agents.filter(a=>a.l==L.k);
     setSel(`<h3>${esc(L.n)}</h3><div class="mute">${esc(QN[L.q])}</div>${ids.length?ids.map(a=>`<button class="res" data-id="${a.id}">${dot(a)}<span><b>${esc(a.n)}</b> <small class="mute">· ${esc(a.r)}</small><span class="ph">«${esc(a.f)}»</span></span></button>`).join(''):'<p class="mute">Здесь никто не живёт, но тут приятно гулять.</p>'}`);return}
@@ -607,22 +567,20 @@ function selectLoc(k){selLoc=k;sel=null;follow=false;ring.visible=false;renderSe
 function renderList(){const groups={};for(const a of agents)(groups[a.q]=groups[a.q]||[]).push(a);
   $('#list').innerHTML=Object.keys(QN).map(q=>`<details class="q" ${q=='sasha'?'open':''}><summary>${esc(QN[q])} <span class="mute">${groups[q].length}</span></summary>${groups[q].map(a=>`<button class="row" data-id="${a.id}" aria-current="${a==sel}">${dot(a)}<span><b>${esc(a.n)}</b><small>${esc(a.r)}</small></span></button>`).join('')}</details>`).join('')}
 $('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(A[b.dataset.id])};
-function renderScenes(){$('#scenes').innerHTML=SC.map((s,i)=>`<button class="scb" data-i="${i}"><span>${esc(s.t)}<small>${DAYS[s.at[0]]} ${hhmm(s.at[1]*60+s.at[2])} · ${esc(A[s.need].n)}</small></span><i>${s.played?'✓':'▶'}</i></button>`).join('')}
-$('#scenes').onclick=e=>{const b=e.target.closest('.scb');if(b)play(SC[b.dataset.i],true)};
 function renderScene(){const el=$('#scene');if(!scene_){el.innerHTML='';return}const{sc,i}=scene_;
   el.innerHTML=`<h3>${esc(sc.t)}</h3><ol>${sc.s.map((st,j)=>{const c=j<i?'done':j==i?'cur':'';
     const txt=st[0]=='>'?`${esc(A[st[1]].n)} → записка → ${esc(A[st[2]].n)}`:st[0]=='T'?`<b>Тим</b>: Готово. ${esc(st[1])}`:st[1][0]=='@'?`${esc(A[st[0]].n)} идёт: ${esc(LOC[st[1].slice(1)].n)}`:`<b>${esc(A[st[0]].n)}</b>: ${esc(st[1])}`;
     return`<li class="${c}">${txt}</li>`}).join('')}</ol>`}
+function renderHist(){$('#hist').innerHTML=hist.length?hist.map(h=>`<li>${esc(h.t)}<small>${esc(h.at)}${h.sum?' · '+esc(h.sum):''}</small></li>`).join(''):'<li class="mute">Пока ничего не произошло.</li>'}
+function renderLife(){$('#lifeNote').textContent=!ai?'Жители заговорят, когда страница открыта в Claude и включён ИИ. Пока они просто ходят в гости друг к другу.':!aiOn?'Нажми «Включить ИИ» вверху — и жители начнут общаться сами.':'';$('#nextScene').disabled=!aiReady()}
+$('#nextScene').onclick=()=>{nextScene()};
+$('#resetTown').onclick=()=>{calendar=[];hist=[];for(const a of agents){a.mem=[];a.talk=[]}save();renderCal();renderHist();renderSel();renderTalk();feed('История города начата заново')};
 function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>Записал Тим · ${esc(c.at)} · ${esc(c.sc)}</small></li>`).join(''):'<li class="mute">Пока пусто. Записи ставит только Тим.</li>'}
-function renderNow(){const a=A[curSasha];$('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю. На смене: ${a.n} · ${LOC[a.l].n}.`;
+function renderNow(){$('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю.`;
   $('#clock').textContent=`${DAYS[wd()]}, ${hhmm(mins)} · Дубай`}
 $('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.s;speed=v=='live'?'live':+v;
-  if(v=='live'){const[d,h,m]=dubaiNow();setTime(d,h,m);switchSasha(activeSasha(),true)}
+  if(v=='live'){const[d,h,m]=dubaiNow();setTime(d,h,m)}
   for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
-$('#jump').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;
-  if(v=='now'){const[d,h,m]=dubaiNow();setTime(d,h,m)}else setTime(...v.split(',').map(Number));
-  if(speed=='live'){speed=5;for(const x of $('#speed').children)x.setAttribute('aria-pressed',x.dataset.s=='5')}
-  switchSasha(activeSasha(),true);feed(`Время: ${stamp()}`);renderNow()};
 const ring=mesh(new THREE.TorusGeometry(0.55,0.07,6,24),M(0xc96442),0,0.32,0);ring.rotation.x=Math.PI/2;ring.visible=false;ring.castShadow=false;
 
 /* picking & hover */
@@ -659,15 +617,13 @@ function lighting(){const h=hod();let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
-{const[d,h,m]=dubaiNow();setTime(d,h,m)}switchSasha(activeSasha(),true);
-renderList();renderScenes();renderCal();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
+{const[d,h,m]=dubaiNow();setTime(d,h,m)}
+load();renderList();renderCal();renderHist();renderLife();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
 let last=performance.now(),uiT=0,liveAcc=0;const v=new THREE.Vector3();
 function tick(now){
-  const dt=Math.min(0.05,(now-last)/1000);last=now;const on=running();
+  const dt=Math.min(0.2,(now-last)/1000);last=now;const on=running();
   if(speed=='live'){liveAcc+=dt;if(liveAcc>5){liveAcc=0;const[d,h,m]=dubaiNow();setTime(d,h,m)}}else if(on)mins+=dt*speed;
   if(on)realT+=dt;
-  const act=activeSasha();if(act!=curSasha)switchSasha(act,false);
-  if(scene_&&scene_.sc.need!=act&&!scene_.stop){scene_.stop=true;feed('Сценка прервана: смена закончилась')}
   if(on){for(let i=timers.length-1;i>=0;i--){timers[i].left-=dt;if(timers[i].left<=0){timers[i].r();timers.splice(i,1)}}
     for(let i=notes.length-1;i>=0;i--){const n=notes[i];n.t+=dt/n.dur;const k=Math.min(1,n.t);n.m.position.lerpVectors(n.a,n.b,k);n.m.position.y+=Math.sin(k*Math.PI)*4;n.m.rotation.y+=dt*6;
       if(k>=1){scene.remove(n.m);n.res();notes.splice(i,1)}}}
@@ -680,19 +636,20 @@ function tick(now){
       if(!a.path.length){a.mode='stay';a.g.rotation.y=0;const r=a.arrive;a.arrive=null;r&&r()}}
     a.phase+=dt*(a.mode=='walk'?12:2);a.g.children[0].position.y=0.35+(a.mode=='walk'?Math.abs(Math.sin(a.phase))*0.12:Math.sin(a.phase)*0.01)}
   if(on){moveCars(dt*(speed==30?2:1));
-    if($('#auto').checked&&!scene_&&realT-lastScene>9){const sc=pickScene();if(sc)play(sc);else lastScene=realT-4}}
+    if($('#auto').checked&&aiReady()&&!scene_&&!gen&&realT-lastScene>3&&realT-lastFail>12)nextScene();
+    idleT+=dt;if(idleT>(aiReady()?9:5)){idleT=0;idleVisit()}}
   if(radioLight)radioLight.material=Math.sin(now/300)>0?bulbMat:mats.red;
   if(sel){ring.position.set(sel.g.position.x,0.32,sel.g.position.z);ring.visible=sel.shown;
     if(follow){v.copy(sel.g.position).sub(controls.target).multiplyScalar(0.08);controls.target.add(v);camera.position.add(v)}}
   controls.update();lighting();renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const a of agents){if(!a.shown)continue;
-    const vis=a.bt>0||a==sel||(scene_&&scene_.who.has(a.id))||a.sasha||camera.position.distanceTo(a.g.position)<30||(selLoc&&a.l==selLoc);
+    const vis=a.bt>0||a==sel||(scene_&&scene_.who.has(a.id))||camera.position.distanceTo(a.g.position)<30||(selLoc&&a.l==selLoc);
     v.copy(a.g.position);v.y+=2.1;v.project(camera);
     a.lab.style.display=vis&&v.z<1?'':'none';
     a.lab.style.left=(v.x+1)/2*w+'px';a.lab.style.top=(1-v.y)/2*h+'px'}
   for(const L of DL){v.copy(L.p).project(camera);L.d.style.display=v.z<1?'':'none';L.d.style.left=(v.x+1)/2*w+'px';L.d.style.top=(1-v.y)/2*h+'px'}
-  uiT+=dt;if(uiT>0.5){uiT=0;renderNow();if(sel)renderSel()}
+  uiT+=dt;if(uiT>0.5){uiT=0;renderNow();renderLife();if(sel)renderSel()}
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 }
