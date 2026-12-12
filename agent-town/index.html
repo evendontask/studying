@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Агентский городок</title>
-<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между домами, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память, добавлять новых жителей, а с включённым ИИ жители сами ведут разговоры, планируют день и отвечают на вопросы. Оформлен как парящая диорама в тёплых терракотовых тонах: кремовые и кирпичные дома с оранжевыми крышами, пушистые оливковые деревья, асфальтовые улицы с зебрами и машинками на оранжевом фоне. Похоже на симуляцию генеративных агентов или городок-песочницу.">
+<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между домами, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память, добавлять новых жителей, а с включённым ИИ жители сами ведут разговоры, планируют день и отвечают на вопросы. Оформлен как парящая диорама: кремовые и кирпичные дома с терракотовыми крышами, сочные тропические деревья, асфальтовые улицы с зебрами и машинками, а вокруг нежное небо балийского рассвета в розово-персиковых и голубых тонах. Похоже на симуляцию генеративных агентов или городок-песочницу.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff7ee,#1c140f);--card:light-dark(#ffffff,#2a1e17);--ink:light-dark(#2b1a10,#f7ece2);--mute:light-dark(#7a6252,#c2ab9a);--line:light-dark(#f0e0cf,#3d2c21);--acc:#d9561e}
+:root{color-scheme:light dark;--bg:light-dark(#fff7ee,#1c140f);--card:light-dark(#ffffff,#2a1e17);--ink:light-dark(#2b1a10,#f7ece2);--mute:light-dark(#7a6252,#c2ab9a);--line:light-dark(#f2e2d6,#3d2c21);--acc:#e0603a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Helvetica Neue',Helvetica,Arial,sans-serif,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 340px}
-#stage{position:relative;overflow:hidden;background:#f39a52}
+#stage{position:relative;overflow:hidden;background:linear-gradient(#93a9e0,#ffb8a6 78%)}
 canvas{display:block;touch-action:none}
 #top{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -64,7 +64,7 @@ summary{cursor:pointer;font-weight:800;min-height:32px}
   <div id="labels"></div>
   <div id="top">
     <h1><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#d9561e"/><path d="M6 16 16 8l10 8" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="16" width="12" height="9" fill="#fff"/></svg>Агентский городок</h1>
-    <div id="clock">День 1 · 07:30</div>
+    <div id="clock">День 1 · 06:15</div>
     <div class="seg" role="group" aria-label="Скорость времени" id="speed">
       <button data-s="0" aria-pressed="false">Пауза</button>
       <button data-s="3" aria-pressed="false">1×</button>
@@ -137,27 +137,27 @@ const PEOPLE=[
 
 /* ---------- three ---------- */
 const stage=$('#stage');
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xef8a42,200,500);
+scene.fog=new THREE.Fog(0xffd3a8,55,150);
 const camera=new THREE.PerspectiveCamera(45,1,0.1,600);
 camera.position.set(30,34,34);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.35;controls.minDistance=8;controls.maxDistance=130;
 
-const hemi=new THREE.HemisphereLight(0xfff1e0,0xe8874a,0.6);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(0xfff1e0,0x7fa865,0.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:120});
 scene.add(sun,sun.target);
 
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-const mats={floor:M(0xef8a42),slabSide:M(0xf3e3c6),walk:M(0xeee3d0),grass:M(0xaab67a),road:M(0x8c8a84),white:M(0xfbf6ec),
+const mats={floor:M(0xef8a42),slabSide:M(0xefe0c8),walk:M(0xeee3d0),grass:M(0x8fbf6a),road:M(0x8c8a84),white:M(0xfbf6ec),
  cream:M(0xeadcc2),cream2:M(0xe2cdab),brick:M(0xd9733d),brick2:M(0xc9622f),roof:M(0xe2652a),roof2:M(0xd2561f),
- trunk:M(0xe6d6b5),t1:M(0xaaa65a),t2:M(0x96934c),t3:M(0xbdb872),bush:M(0x8f8d4a),soil:M(0xb8794a),water:M(0x8fc6c9),
+ trunk:M(0xe6d6b5),t1:M(0x6fa94f),t2:M(0x5a9442),t3:M(0x8dc163),bush:M(0x4f8a3d),soil:M(0xb8794a),water:M(0x8fc6c9),
  stone:M(0xd9ccb4),iron:M(0x6a5c50),dark:M(0x4a3a33)};
 const winMat=new THREE.MeshLambertMaterial({color:0x7a8a92,emissive:0xffc06a,emissiveIntensity:0});
 const bulbMat=new THREE.MeshBasicMaterial({color:0x555555});
@@ -167,7 +167,6 @@ const flags=[],cows=[];
 
 /* diorama slab on an orange floor */
 const SZ=N*S+5;
-mesh(new THREE.BoxGeometry(400,1,400),mats.floor,0,-4.5,0).castShadow=false;
 mesh(new THREE.BoxGeometry(SZ,4,SZ),mats.slabSide,0,-2,0);
 mesh(new THREE.BoxGeometry(N*S+1,0.06,N*S+1),mats.road,0,0.03,0).castShadow=false;
 // blocks: sidewalk + lawn
@@ -290,7 +289,7 @@ function addAgent(p){
 }
 
 /* ---------- time ---------- */
-let mins=7*60+30,speed=6,sel=null,follow=false;
+let mins=6*60+15,speed=6,sel=null,follow=false;
 const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const entry=a=>{const h=(mins%1440)/60;let e=a.plan[0];for(const p of a.plan)if(p[0]<=h)e=p;return e};
 function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${hhmm(mins)}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>14)$('#feed').lastChild.remove()}
@@ -344,7 +343,7 @@ function say(a,b,l1,l2,mA,mB){
 let ai=null,aiOn=false,aiBusy=0,aiBlock=0,planned=-1;
 const aiBtn=$('#aiBtn');
 const aiReady=()=>!!ai&&aiOn&&Date.now()>aiBlock;
-const WORLD='Уютный европейский городок в тёплых терракотовых тонах: кремовые и кирпичные дома с черепичными крышами, кафе «Каштан», библиотека с колоннами, мастерская, ратуша с часовой башней и шпилем, рынок, парк с фонтаном, пруд, огород, два сквера; по улицам ездят маленькие машины. Каждый вечер в 18:00 в ратуше собрание.';
+const WORLD='Уютный городок с домами под терракотовыми крышами, утопающий в тропической зелени, рассветы здесь нежно-розовые, как на Бали: кремовые и кирпичные дома с черепичными крышами, кафе «Каштан», библиотека с колоннами, мастерская, ратуша с часовой башней и шпилем, рынок, парк с фонтаном, пруд, огород, два сквера; по улицам ездят маленькие машины. Каждый вечер в 18:00 в ратуше собрание.';
 const persona=a=>`${a.name}, ${a.role}. Время ${hhmm(mins)}, день ${Math.floor(mins/1440)+1}. Сейчас: ${a.mode=='walk'?'идёт в «'+LOC[a.goal].n+'»':a.act+' («'+(LOC[a.at]?.n||'')+'»)'}. Мысль: «${a.th||''}». Память, новое сверху: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`;
 async function ask(input,tier='quick',json=true){
   aiBusy++;$('#aiState').hidden=false;
@@ -445,15 +444,18 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clie
   ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(agents.map(a=>a.g),true)[0];if(hit)select(hit.object.userData.agent)});
 
 /* ---------- sky ---------- */
-const cNight=new THREE.Color(0x3a1d10),cDay=new THREE.Color(0xf39a52),cDusk=new THREE.Color(0xe0652a),sky=new THREE.Color();
+const SKY=[[0,'#151a3c','#2a2a52'],[4.5,'#1f2550','#4a3d6e'],[5.5,'#5a64a8','#e79bb0'],[6.3,'#93a9e0','#ffb8a6'],[7.2,'#b3cdef','#ffd3a8'],[9,'#bfe0f4','#fdebd6'],[13,'#acd8f2','#eef6f0'],[17,'#b9d4ef','#fde3cc'],[18.7,'#7c7cbc','#f4adaa'],[20.2,'#2e3263','#5d4a7a'],[24,'#151a3c','#2a2a52']].map(([h,a,b])=>[h,new THREE.Color(a),new THREE.Color(b)]);
+const skyT=new THREE.Color(),skyB=new THREE.Color(),cGold=new THREE.Color(0xffb070),cNoon=new THREE.Color(0xfff6ea),cWhite=new THREE.Color(0xffffff);let lastSky='';
 function lighting(){
-  const t=(mins%1440)/1440,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.2+0.25,0,1),dusk=Math.max(0,1-Math.abs(el)*4)*(el>-0.25?1:0);
-  sky.copy(cNight).lerp(cDay,day).lerp(cDusk,dusk*0.55);
-  scene.background=sky;scene.fog.color.copy(sky);stage.style.background='#'+sky.getHexString();
-  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*40,Math.max(6,Math.sin(ang)*45),18);
-  sun.intensity=0.12+day*0.62;sun.color.setHSL(0.08,0.7,0.62+day*0.28);mats.floor.color.copy(sky).multiplyScalar(0.92);
-  hemi.intensity=0.22+day*0.33;hemi.color.setHSL(0.08,0.6,0.55+day*0.35);
-  const night=1-day;winMat.emissiveIntensity=night*1.1;bulbMat.color.setRGB(0.35+night*0.65,0.35+night*0.5,0.35+night*0.1);
+  const h=(mins%1440)/60;let i=0;while(SKY[i+1][0]<=h)i++;const A=SKY[i],B=SKY[i+1],k=(h-A[0])/(B[0]-A[0]);
+  skyT.copy(A[1]).lerp(B[1],k);skyB.copy(A[2]).lerp(B[2],k);
+  const css=`linear-gradient(180deg,#${skyT.getHexString()} 0%,#${skyB.getHexString()} 78%)`;if(css!=lastSky){lastSky=css;stage.style.background=css}
+  scene.fog.color.copy(skyB);
+  const t=h/24,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.4+0.6,0,1),low=THREE.MathUtils.clamp(1-el*2.4,0,1);
+  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*45,Math.max(5,Math.sin(ang)*42),-14);
+  sun.color.copy(cNoon).lerp(cGold,low*0.9);sun.intensity=0.08+day*0.8+low*day*0.15;
+  hemi.color.copy(skyT).lerp(cWhite,0.45).lerp(skyB,low*0.35);hemi.intensity=0.28+day*0.4;
+  const night=1-day;winMat.emissiveIntensity=night*1.2;bulbMat.color.setRGB(0.4+night*0.6,0.4+night*0.45,0.4+night*0.1);
 }
 
 /* ---------- loop ---------- */
