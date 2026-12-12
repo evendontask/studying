@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Агентский городок</title>
-<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между домами, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память, добавлять новых жителей, а с включённым ИИ жители сами ведут разговоры, планируют день и отвечают на вопросы. Оформлен как парящая диорама: кремовые и кирпичные дома с терракотовыми крышами, сочные тропические деревья, асфальтовые улицы с зебрами и машинками, а вокруг нежное небо балийского рассвета в розово-персиковых и голубых тонах. Похоже на симуляцию генеративных агентов или городок-песочницу.">
+<meta name="claude:search" content="Интерактивная 3D-карта городка агентов: десятки жителей-помощников живут в своих домах по кварталам, разделённым рекой на личное и рабочее. Можно нажать на дом и увидеть, кто там живёт, смотреть сценки, где жители передают просьбы друг другу, а записи в календарь ставит один хранитель календаря. Время идёт по Дубаю, а разные роли хозяйки города появляются в своих кварталах по расписанию. Похоже на симуляцию генеративных агентов или уютную городскую диораму.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
 <style>
@@ -69,50 +69,99 @@ form button{background:var(--acc);color:#fff}form button:hover{background:#b5583
 summary{cursor:pointer;font-weight:500;min-height:32px}
 .note{font-size:13px;color:var(--mute)}
 @media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}h1{font-size:18px}}
+#tip{position:absolute;z-index:3;pointer-events:none;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px #0000001a;max-width:240px}
+#tip b{font:500 15px "Source Serif 4",Georgia,serif;display:block}
+.dl{position:absolute;transform:translate(-50%,-50%);font:500 15px "Source Serif 4",Georgia,serif;color:#141413;background:rgba(250,249,245,.8);padding:2px 12px;border-radius:999px;border:1px solid #e8e6dc;white-space:nowrap;pointer-events:none}
+.dl.river{background:rgba(220,238,240,.85);color:#2d5560}
+.sel{padding:0 6px}
+select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--ink);min-height:40px;padding:0 8px;border-radius:999px;cursor:pointer;max-width:230px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.plain{list-style:none;padding:0;margin:0}
+#cal li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
+#cal small{display:block;color:var(--mute);font-size:12px}
+#scene ol{padding-left:0;list-style:none;margin:8px 0 0}
+#scene li{font-size:14px;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--mute)}
+#scene li.done{color:var(--ink)}#scene li.cur{color:var(--ink);border-left-color:var(--acc);background:var(--accs)}
+#scene b{font-weight:500}
+#scene h3{margin:6px 0 0;font:500 17px "Source Serif 4",Georgia,serif}
+#scenes{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.scb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;text-align:left;align-items:center;padding:8px 12px;border-radius:14px;width:100%;min-height:44px}
+.scb small{display:block;color:var(--mute);font-size:12px}
+.scb i{font-style:normal;color:var(--acc);font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;min-height:32px}
+.chk input{min-height:0;width:18px;height:18px;accent-color:var(--acc)}
+details.q{margin:2px 0}
+details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
+.who-ph{font-family:"Source Serif 4",Georgia,serif;font-size:16px;margin:10px 0;padding-left:12px;border-left:2px solid var(--acc)}
+.res{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;border-radius:0;min-height:44px}
+.res:last-child{border:0}
+.res span.ph{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:14px;color:var(--ink)}
+.kv{font-size:14px;margin:4px 0}.kv b{font-weight:500}
+.linkb{padding:0;min-height:0;color:var(--acc);text-decoration:underline;text-underline-offset:2px;background:none}
+.linkb:hover{background:none}
+#sel h3{margin:0;font:500 24px/1.1 "Source Serif 4",Georgia,serif}
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="labels"></div>
+  <div id="tip" hidden></div>
   <div id="top">
     <h1><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="16" fill="#c96442"/><path d="M6 16 16 8l10 8" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="16" width="12" height="9" fill="#fff"/></svg>Агентский городок</h1>
-    <div id="clock">День 1 · 06:15</div>
+    <div id="clock">Пн, 09:00 · Дубай</div>
     <div class="seg" role="group" aria-label="Скорость времени" id="speed">
       <button data-s="0" aria-pressed="false">Пауза</button>
-      <button data-s="3" aria-pressed="false">1×</button>
-      <button data-s="6" aria-pressed="true">2×</button>
-      <button data-s="20" aria-pressed="false">5×</button>
+      <button data-s="live" aria-pressed="true">Live</button>
+      <button data-s="5" aria-pressed="false">5 мин/с</button>
+      <button data-s="30" aria-pressed="false">30 мин/с</button>
     </div>
+    <label class="pill sel"><span class="vh">Перейти ко времени</span>
+      <select id="jump">
+        <option value="">Перейти ко времени…</option>
+        <option value="now">Сейчас в Дубае</option>
+        <option value="2,7,40">Вт 7:40 · Саша AI PM</option>
+        <option value="1,10,0">Пн 10:00 · Lead Саша</option>
+        <option value="1,18,10">Пн 18:10 · Саша Fit</option>
+        <option value="1,20,40">Пн 20:40 · Сашуля</option>
+        <option value="3,19,10">Ср 19:10 · Саша-подруга</option>
+        <option value="4,19,40">Чт 19:40 · Саша-билдер</option>
+        <option value="0,11,0">Вс 11:00 · Воскресная Саша</option>
+      </select>
+    </label>
     <button id="aiBtn" class="pill" hidden aria-pressed="false">Включить ИИ</button>
     <span id="aiState" class="pill" hidden>ИИ думает…</span>
   </div>
 </div>
 <aside>
-  <section class="card" id="who"><p class="mute">Нажми на жителя на карте или в списке.</p></section>
+  <section class="card" id="sel"><p class="mute">Нажми на жителя или на дом, чтобы увидеть, кто там живёт.</p></section>
   <section class="card" id="talk" hidden>
     <h2>Разговор с <span id="tName"></span></h2>
     <div id="tLog"></div>
-    <form id="tForm"><input id="tIn" placeholder="Спроси эту Sasha…" maxlength="300" autocomplete="off"><button aria-label="Отправить">↑</button></form>
-    <div class="tools"><button id="tPlan" type="button">Новый план с ИИ</button></div>
+    <form id="tForm"><input id="tIn" placeholder="Напиши…" maxlength="300" autocomplete="off"><button aria-label="Отправить">↑</button></form>
     <p class="note" id="tNote"></p>
+  </section>
+  <section class="card" id="now">
+    <h2>Сейчас</h2>
+    <p id="nowTxt" class="mute"></p>
+    <div id="scene"></div>
+  </section>
+  <section class="card">
+    <h2>Календарь Тима</h2>
+    <ul id="cal" class="plain"><li class="mute">Пока пусто. Записи ставит только Тим.</li></ul>
+  </section>
+  <section>
+    <h2>Сценки</h2>
+    <label class="mute chk"><input type="checkbox" id="auto" checked> Играть сами по времени</label>
+    <div id="scenes"></div>
+    <div class="tools"><button id="aiScene" type="button" hidden>Придумать сценку с ИИ</button></div>
   </section>
   <section>
     <h2>Жители</h2>
     <div id="list"></div>
-    <details class="card" style="margin-top:10px">
-      <summary>Новый житель</summary>
-      <form id="add">
-        <input id="nName" placeholder="Имя" maxlength="20" required>
-        <input id="nRole" placeholder="Кем работает" maxlength="30" required>
-        <label class="mute" style="display:flex;gap:10px;align-items:center">Цвет <input id="nCol" type="color" value="#4a90e2"></label>
-        <button>Поселить в городке</button>
-      </form>
-    </details>
   </section>
   <section>
-    <h2>Лента событий</h2>
-    <ul id="feed" class="card" style="list-style:none;padding:10px 12px;margin:0"></ul>
-    <p class="note">С включённым ИИ жители сами придумывают разговоры, запоминают их и каждую полночь составляют себе план на следующий день. Без ИИ они живут по готовому расписанию и говорят заготовленными фразами.</p>
+    <h2>Лента</h2>
+    <ul id="feed" class="card plain"></ul>
   </section>
 </aside>
 
@@ -120,391 +169,531 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const S=2,N=21,H=10,W=c=>(c-H)*S;
-const isRoad=(x,z)=>x>=0&&z>=0&&x<N&&z<N&&(x%5==0||z%5==0);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DAYF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const RULES='Все говорят коротко, тепло и по делу, без воды, без «GPT-тона», без нотаций. Работа и личное разделены рекой: личные запросы идут через Мэра Марка, рабочие — через Управляющую Еву. Календарь и записи ведёт только Тим: никто другой сам не записывает и не ставит в календарь; если нужно время, визит или тренировка, житель передаёт это Тиму (идёт к Башне планов или отправляет записку), Тим записывает и отвечает «Готово». Воскресенье святое: в воскресенье никто не работает.';
 
-const LOC={
- home_a:{n:'Дом Sasha',t:'house',c:0xf2a65a},home_b:{n:'Соседний дом',t:'house',c:0xe9d27a},
- home_v:{n:'Соседний дом',t:'house',c:0x9cc7e8},home_g:{n:'Соседний дом',t:'house',c:0xb7a3e0},
- home_d:{n:'Соседний дом',t:'house',c:0xf0a7b6},home_e:{n:'Соседний дом',t:'house',c:0xd8d8d0},
- cafe:{n:'Кафе «Каштан»',t:'cafe',c:0xf6e2c4},library:{n:'Библиотека',t:'library',c:0xc9b79c},
- workshop:{n:'Спортзал',t:'workshop',c:0x9aa7a0},hall:{n:'Офис',t:'hall',c:0xf3efe6},
- market:{n:'Рынок',t:'market',open:1},park:{n:'Парк',t:'park',open:1},
- garden:{n:'Сад',t:'garden',open:1},pond:{n:'Пруд',t:'pond',open:1},
- forest:{n:'Сквер',t:'forest',open:1},forest2:{n:'Липовый сквер',t:'forest',open:1}
-};
-const LAYOUT=['home_a','cafe','home_b','forest','library','park','market','home_v','home_g','hall','pond','workshop','forest2','home_d','home_e','garden'];
-LAYOUT.forEach((k,i)=>{const bx=i%4,bz=i/4|0;Object.assign(LOC[k],{x:W(bx*5+2.5),z:W(bz*5+2.5)})});
+/* ---------- grid: 7×4 blocks, river between personal (left) and work (right) ---------- */
+const S=2,NX=36,NZ=21,RC=20,GAP=3.4;
+const Wx=c=>c*S+(c>RC?GAP:c==RC?GAP/2:0)-((NX-1)*S+GAP)/2,Wz=c=>c*S-(NZ-1)*S/2;
+const isRoad=(x,z)=>x>=0&&z>=0&&x<NX&&z<NZ&&(z%5==0||(x%5==0&&x!=RC));
+const BX=b=>Wx(b*5+2.5),BZ=b=>Wz(b*5+2.5);
 
-const PEOPLE=[
- {name:'Product Sasha',role:'Product Owner, Cards & Lending',col:'#c96442',home:'home_a',plan:[[0,'home_a','спит','Во сне расставляю приоритеты.'],[8,'cafe','пьёт флэт уайт','Сначала кофе, потом приоритеты.'],[9,'hall','ведёт дейли','Кто блокирован?'],[11,'hall','грумит бэклог','Это точно P0?'],[13,'cafe','обедает со стейкхолдерами','Надо выровнять ожидания.'],[14,'hall','пишет PRD','Проблема важнее решения.'],[18,'hall','на синке всех Sasha','Что мы сегодня выпустили?'],[19,'park','гуляет без телефона','Пусть мысли отстоятся.'],[22,'home_a','спит','Завтра релиз, всё будет хорошо.']]},
- {name:'Analyst Sasha',role:'бизнес-аналитик',col:'#3a7bd5',home:'home_a',plan:[[0,'home_a','спит','Сон — тоже требование.'],[7,'cafe','завтракает с ноутбуком','Сегодня распишу весь процесс.'],[9,'library','разбирает требования','Где здесь граничные случаи?'],[12,'hall','созванивается с разработкой','Нужна схема процесса.'],[14,'library','пишет задачи в ADO','Критерии приёмки — наше всё.'],[17,'market','покупает продукты','Список уже составлен.'],[18,'hall','на синке всех Sasha','Покажу, где риски.'],[20,'home_a','спит','Всё сходится.']]},
- {name:'Sporty Sasha',role:'спортсменка',col:'#2fa36b',home:'home_a',plan:[[0,'home_a','спит','Восстановление — часть тренировки.'],[6,'park','бегает утром','Ещё один круг!'],[7,'workshop','делает силовую','Три подхода, без пропусков.'],[9,'cafe','ест протеиновый завтрак','Белок сам себя не съест.'],[12,'pond','тянется у воды','Дышим глубже.'],[17,'workshop','занимается на вечернем классе','Сегодня личный рекорд?'],[19,'garden','восстанавливается','Тело говорит спасибо.'],[21,'home_a','спит','Ранний подъём завтра.']]},
- {name:'Organized Sasha',role:'планировщица',col:'#8e5bd6',home:'home_a',plan:[[0,'home_a','спит','Будильник стоит на 6:45.'],[7,'cafe','планирует день','Три главных дела на сегодня.'],[9,'hall','разбирает почту','Inbox zero достижим.'],[12,'market','закрывает бытовые дела','Оплатить, забрать, отправить.'],[15,'library','обновляет таблицу задач','Зачёркивать — лучшее чувство.'],[18,'hall','на синке всех Sasha','Кто что берёт на завтра?'],[19,'cafe','подводит итоги дня','Неплохо, очень неплохо.'],[21,'home_a','спит','Календарь на завтра готов.']]},
- {name:'Explorer Sasha',role:'путешественница',col:'#e8a23a',home:'home_a',plan:[[0,'home_a','спит','Снятся новые города.'],[9,'pond','гуляет у пруда','Куда поехать в следующий раз?'],[11,'market','ищет что-то новое','Вот это я ещё не пробовала.'],[13,'cafe','пробует новое блюдо','Острое — значит, правильное.'],[15,'forest','исследует сквер','Здесь есть тропинка, которой я не знала.'],[18,'hall','на синке всех Sasha','Предлагаю выходные за городом.'],[19,'park','смотрит закат','Небо сегодня как на Бали.'],[23,'home_a','спит','Надо купить билеты на концерт.']]},
- {name:'Curious Sasha',role:'будущий Senior PM',col:'#2f4858',home:'home_a',plan:[[0,'home_a','спит','Мозг раскладывает знания по полкам.'],[7,'library','читает о продукте','Как думает Senior PM?'],[10,'forest2','слушает подкаст','Отличная мысль про метрики.'],[13,'cafe','обедает','Записать идею, пока не забыла.'],[14,'library','проходит курс','Ещё один модуль.'],[18,'hall','на синке всех Sasha','Предложу эксперимент.'],[19,'garden','размышляет в саду','Чему я научилась сегодня?'],[22,'home_a','спит','Завтра попробую новое.']]}
+const QN={sasha:'Все Саши',personal:'Личный квартал',clinic:'Клиника',gym:'Спортзал',salon:'Салон',rest:'Отдых и быт',work:'Рабочий квартал',career:'Карьера · AI PM'};
+const LOC={};
+[['home','Дом Саши','home',0,2,0,'personal'],['townhall','Ратуша','townhall',1,1,0,'personal'],['tower','Башня планов','tower',2,1,0,'personal'],
+ ['post','Почта','post',1,2,-1,'personal'],['kiosk','Киоск','kiosk',1,2,1,'personal'],['bank','Банк','bank',2,2,0,'personal'],
+ ['clinic','Клиника','clinic',0,1,0,'clinic'],['pharmacy','Аптека','pharmacy',0,1,0,'clinic'],['gym','Спортзал','gym',0,0,0,'gym'],
+ ['salon','Салон','salon',1,0,-1,'salon'],['hobby','Мастерская хобби','hobby',1,0,1,'rest'],['cinema','Кинотеатр','cinema',2,0,0,'rest'],
+ ['taxi','Стоянка такси','taxi',3,0,0,'rest'],['cafe','Кафе','cafe',3,1,0,'rest'],['agentlab','Мастерская агентов','agentlab',3,2,0,'personal'],
+ ['sunday','Сад воскресенья','sunday',0,3,0,'rest'],['square','Сквер','decor',1,3,0,'rest'],['gifts','Сувенирная лавка','gifts',2,3,-1,'rest'],
+ ['billboard','Афишная тумба','billboard',2,3,1,'rest'],['storage','Домик-кладовка','storage',3,3,-1,'rest'],['grove','Роща','grove',3,3,1,'rest'],
+ ['office','Офис CBD','office',4,0,0,'work'],['workhall','Рабочая ратуша','workhall',5,0,0,'work'],['academy','Академия','academy',6,0,0,'work'],
+ ['ado','Мастерская ADO','ado',4,1,0,'work'],['radio','Радио','radio',5,1,0,'work'],['library','Библиотека','library',6,1,0,'work'],
+ ['debts','Касса долгов','debts',4,2,-1,'work'],['engineer','Мастерская инженера','engineer',4,2,1,'work'],['postoffice','Почтамт','postoffice',5,2,0,'work'],
+ ['plaza','Площадь','decor',6,2,0,'work'],['career','Карьерный центр','career',4,3,0,'career'],['gallery','Галерея портфолио','gallery',5,3,-1,'career'],
+ ['newsstand','Газетный киоск','newsstand',5,3,1,'career'],['riverpark','Сквер у реки','grove',6,3,0,'career']
+].forEach(([k,n,t,bx,bz,h,q])=>LOC[k]={k,n,t,q,x:BX(bx)+h*2.05,z:BZ(bz),w:h?3.6:7.4,d:7.6,hz:0});
+Object.assign(LOC.clinic,{x:LOC.clinic.x-1.2,w:5});Object.assign(LOC.pharmacy,{x:LOC.pharmacy.x+2.6,w:2.2,d:3.6,hz:1.9});
+
+/* ---------- residents ---------- */
+const HAIR=['#3b2a22','#1f1b19','#8a4a2a','#d9b26f','#a19d96','#5b3a2a','#c47a3c'];
+// id, name, role, home, hair, hairstyle, prop, character, phrase, colour, schedule
+const R=[
+ ['sasha_home','Сашуля','Домашняя Саша','home',0,2,'cup','Отдыхает и пишет Мэру. Тёплая и прямолинейная, когда устала — пишет «всееее».','Мне нужна помощь, но коротко 🙂','#e07a5f','Всё время, когда другие Саши не на смене'],
+ ['sasha_lead','Lead Саша','Lead PO, Cards & Lending, UP by CBD','office',0,2,'laptop','Держит фокус и ведёт продукт. Всегда с ноутбуком.','Давай по делу: что, кто, когда.','#c96442','Пн–Пт 9:00–18:00'],
+ ['sasha_fit','Саша Fit','Саша в спортзале','gym',0,2,'band','В спортивной форме, бодрая.','Пятница — тренировка, потом ужин.','#2fa36b','Пн и Пт 18:00–20:00'],
+ ['sasha_build','Саша-билдер','Строит агентов, придумала этот город','agentlab',0,2,'tools','Изобретает и собирает новых агентов.','А давай сделаем агента, который…','#8e5bd6','Вт и Чт 19:00–22:00, Сб 10:00–12:00'],
+ ['sasha_aipm','Саша AI PM','Учится на AI-продакта','career',0,2,'glasses','Любопытная, просит объяснять без жаргона.','Объясни так, будто я не разработчик.','#3a7bd5','Пн–Пт 7:00–9:00'],
+ ['sasha_friend','Саша-подруга','Среда — коллеги, суббота — друзья','cafe',0,2,'bag','Душа компании. Среда вечером — коллеги, суббота — друзья.','Суббота занята — я с девочками.','#e8a23a','Ср 19:00–22:00, Сб 13:00–22:00'],
+ ['sasha_sun','Воскресная Саша','Саша в воскресенье','sunday',0,2,'book','В гамаке с книжкой или фильмом.','Сегодня я только для себя.','#d98ba0','Вс 8:00–22:00'],
+ ['mark','Мэр Марк','Личный координатор','townhall',1,0,'hat','Принимает любой личный запрос и отдаёт его одному помощнику. Невозмутимый, говорит минимум слов.','Принял. Передаю Доктору Анне.'],
+ ['tim','Тим','Календарь и записи','tower',5,0,'clip','Единственный, кто ведёт календарь и записи: задачи («Мои задачи»), визиты к врачам, тренировки, салон, такси. Принимает записки от всех жителей. Аккуратный, обожает пустые воскресенья.','Записал. Воскресенье не трогал.'],
+ ['mia','Мия','Личная почта','post',3,3,'paper','Ведёт личный Gmail: письма, документы, счета. Убирает промо и радуется только по-настоящему крутым распродажам Platinumlist.','Лишнее убрала. Из важного — одно письмо.'],
+ ['ben','Бен','Короткий бриф','kiosk',2,0,'paper','Даёт короткий бриф, только по запросу.','Только главное, три строчки.'],
+ ['victor','Виктор','Казначей','bank',4,0,'cup','Раз в месяц садится с Сашей за все счета, чтобы проверить и оплатить за один присест. Неторопливый.','Чай, счета, полчаса — и свободна.'],
+ ['anna','Доктор Анна','Терапевт','clinic',5,1,'cross','Помогает понять, к какому врачу идти, собрать вопросы к визиту и разобрать итоги простыми словами. Сама не записывает: визит передаёт Тиму.','Лучше к этому специалисту. Передаю Тиму — пусть найдёт время.'],
+ ['nora','Нора','Диетолог','clinic',3,2,'leaf','Простое сбалансированное питание без готовки, без цифр и калорий, с белком в каждом приёме пищи.','Добавь к обеду рыбу или сыр — и уже отлично.'],
+ ['dana','Дана','Страховка Daman','clinic',1,3,'clip','Проверяет, в сети ли клиника, заполняет формы, следит за статусом заявки.','В сети. Форму заполнила, проверь.'],
+ ['lina','Лина','Архив документов','clinic',6,1,'book','Хранит медицинские документы, направления и результаты в порядке на Google Drive.','Нашла. Вот этот документ.'],
+ ['paul','Пол','Аптека','pharmacy',2,4,'cross:#3f9a6a','Подскажет по аптеке и рецепту, что где купить.','Есть в аптеке рядом с домом.'],
+ ['rita','Рита','Планировщица тренировок','gym',2,2,'clip','Составляет план недели: какие дни, что за тренировка, когда отдых. Готовый план отдаёт Тиму в календарь.','План на неделю готов. Несу Тиму.'],
+ ['max','Макс','Тренер','gym',1,4,'dumbbell','Следит за упражнениями, техникой и прогрессом. Бодрый, но не давит.','Сегодня ноги. Без героизма, но честно.'],
+ ['kim','Ким','Йога и растяжка','gym',1,1,'band','Восстановление, мягкое движение, спина после работы за ноутбуком.','Десять минут растяжки — и плечи скажут спасибо.'],
+ ['lola','Лола','Уход за кожей','salon',3,3,'cup','Советует по уходу, помнит, что косметолог раз в месяц, и подсказывает, когда пора. Визит передаёт Тиму.','Пора к косметологу. Передаю Тиму.'],
+ ['june','Джун','Волосы и брови','salon',6,1,'tools','Брови раз в две недели, стрижка раз в три месяца, советы по уходу. Запись — через Тима.','Брови пора подправить. Стрижку пока не надо.'],
+ ['sonya','Соня','Хранительница воскресенья','sunday',2,3,'hat:#e9b949','Охраняет воскресенье от дел и по просьбе предлагает отдых: бранч, вода, спа, книга, кино.','Дела? В воскресенье? Не пущу.'],
+ ['sam','Сэм','Такси','taxi',1,0,'hat:#f2c12e','Саша не водит: Сэм прикидывает дорогу и время выезда. Поездку в календарь ставит Тим.','Выезжай в 8:20 — успеешь с кофе.'],
+ ['wes','Уэс','Кино','cinema',2,4,'glasses','Подбирает кино под вкус: Коэны, Кауфман, Уэс Андерсон, Гай Ричи.','Сегодня что-то симметричное и странное.'],
+ ['nika','Ника','Идеи подарков','gifts',0,1,'gift','Хранит идеи подарков для Оскара.','Идея на полке. Достану, когда скажешь.'],
+ ['ava','Ава','Афиша Дубая','billboard',3,2,'paper','Концерты, выставки и события в Дубае, по запросу.','Есть одна выставка — тебе понравится.'],
+ ['robin','Робин','Уборка','storage',2,0,'tools','Помогает с уборкой: находит клининг и не стыдит за бардак.','Полы? Найду, кто помоет.'],
+ ['ella','Элла','Хобби без экрана','hobby',6,3,'book','Предлагает, чем занять руки без экрана.','Как насчёт чего-то руками?'],
+ ['eva','Ева','Рабочий координатор','workhall',1,1,'clip','Управляющая: по работе Саша говорит только с ней, а она передаёт нужному жителю.','Поняла. Это к Белле.'],
+ ['vera','Вера','Наставница Senior PM','academy',4,1,'glasses','Помогает со следующими шагами, PRD, ADO и грумингом.','Хорошо. А кто должен сказать «да»?'],
+ ['felix','Феликс','Feature в ADO','ado',3,0,'laptop','Заводит фичи в ADO.','Фича готова, пробелы подсветил.'],
+ ['bella','Белла','Баги в ADO','ado',1,2,'laptop','Заводит баги в ADO.','Шаги, ожидание, факт. Баг пойман.'],
+ ['leo','Лео','Запись встреч','radio',5,0,'headset','Записывает встречи в Teams.','Я всё записал, можешь не конспектировать.'],
+ ['dan','Диджей Дэн','Сводка решений','radio',1,4,'headset','Делает сводку решений по проектам из встреч, почты и чатов.','В эфире: что вчера решили.'],
+ ['sabina','Сабина','Субтитры и пересказ','radio',2,3,'headset','Субтитры и короткий пересказ встреч, где сложно разобрать речь.','Вот о чём договорились, в пяти строчках.'],
+ ['tina','Тина','Вечерние списки','radio',3,1,'clip','Вечером собирает списки: твои дела и что должны тебе.','Твоих — пять, чужих — три.'],
+ ['chris','Крис','Касса долгов','debts',0,0,'hat','Следит, кто что должен Саше. Очень вежливый.','Visa молчит. Черновик follow-up готов.'],
+ ['karl','Профессор Карл','Домен карт CBD','library',4,0,'glasses','Аналитик домена карт CBD, строго коротко.','Короче: лимит считается так.'],
+ ['steve','Стив','Статус спринта','library',2,0,'clip','Знает статус спринта.','Спринт: зелёный, два жёлтых.'],
+ ['kai','Кай','База знаний PM','library',1,0,'book','Ведёт базу знаний PM в NotebookLM.','У Кейгана на это есть глава.'],
+ ['adam','Адам','Инженер-объяснятель','engineer',5,0,'tools','Простыми словами про API, sync/async и диаграммы.','Async — это как заказ в кафе по номерку.'],
+ ['liza','Лиза','Рабочие письма','postoffice',3,3,'paper','Пишет черновики рабочих писем без «GPT-тона».','Звучит как ты, а не как робот.'],
+ ['mila','Мила','Запросы в маркетинг','postoffice',6,1,'paper','Собирает запросы в маркетинг по шаблону Date / Audience / Content / CTA / Impact.','Запрос собран, CTA на месте.'],
+ ['grace','Грейс','Портфолио AI PM','gallery',2,3,'camera','Превращает Сашины проекты в кейсы для AI PM.','Это готовый кейс — давай оформим.'],
+ ['newt','Ньют','Новости AI','newsstand',0,0,'paper','Новости AI простыми словами, по запросу.','Три новости, ноль жаргона.']
+];
+const A={},agents=[];
+
+/* ---------- scenes: [who,text] say · [who,'@loc'] walk · ['>',from,to] note · ['T',entry] Tim records ---------- */
+const SC=[
+ {t:'Визит к врачу',need:'sasha_home',at:[1,20,30],s:[['sasha_home','Плечо ноет уже неделю. Мне нужна помощь, но коротко 🙂'],['mark','Принял. Передаю Доктору Анне.'],['>','mark','anna'],['anna','Лучше к ортопеду. Передаю Тиму — пусть найдёт время.'],['lina','Нашла. Вот этот документ — прошлый снимок.'],['dana','В сети. Форму заполнила, проверь.'],['>','anna','tim'],['T','Ортопед — чт 18:00']]},
+ {t:'Рецепт',need:'sasha_home',at:[5,21,0],s:[['sasha_home','Врач выписал рецепт. Где купить?'],['mark','Принял. Передаю Полу.'],['>','mark','paul'],['paul','Есть в аптеке рядом с домом.'],['sasha_home','Идеально, без такси 🙂']]},
+ {t:'Еда без готовки',need:'sasha_home',at:[6,12,20],s:[['sasha_home','Хочу есть нормально, но не готовить.'],['mark','Принял. Передаю Норе.'],['>','mark','nora'],['nora','Добавь к обеду рыбу или сыр — и уже отлично.'],['nora','Белок в каждый приём. Без цифр и калорий.']]},
+ {t:'План тренировок',need:'sasha_home',at:[6,9,0],s:[['sasha_home','Хочу тренироваться регулярно, а сама не соберусь. Всееее.'],['mark','Принял. Передаю Рите.'],['>','mark','rita'],['rita','План на неделю готов. Несу Тиму.'],['rita','@tower'],['T','Спортзал — пн и пт 18:30']]},
+ {t:'Понедельник в зале',d:[1],need:'sasha_fit',at:[1,18,15],s:[['sasha_fit','Я на месте. Что сегодня?'],['max','Сегодня ноги. Без героизма, но честно.'],['kim','Десять минут растяжки — и плечи скажут спасибо.'],['sasha_fit','Договорились.']]},
+ {t:'Пятница',d:[5],need:'sasha_fit',at:[5,18,15],s:[['sasha_fit','Пятница — тренировка, потом ужин.'],['sam','Выезжай в 19:55 — к ужину успеешь.'],['>','sam','tim'],['T','Такси 19:55: спортзал → дом']]},
+ {t:'Салон в один заход',need:'sasha_home',at:[4,18,10],s:[['lola','Пора к косметологу. Передаю Тиму.'],['>','lola','tim'],['june','Брови пора подправить. Стрижку пока не надо.'],['>','june','tim'],['sasha_home','Лучше в один день 🙂'],['T','Косметолог 10:00 и брови 10:45 — сб']]},
+ {t:'Святое воскресенье',d:[0],need:'sasha_sun',at:[0,11,0],s:[['sasha_sun','Сегодня я только для себя.'],['sasha_sun','Может, одним глазом глянуть почту…'],['sonya','Дела? В воскресенье? Не пущу.'],['sonya','Бранч, вода, спа, книга или кино — выбирай.'],['tim','Записал. Воскресенье не трогал.']]},
+ {t:'Воскресное кино',d:[0],need:'sasha_sun',at:[0,19,0],s:[['sasha_sun','Хочу кино под плед.'],['sonya','Никаких дел, только кино.'],['wes','Сегодня что-то симметричное и странное.'],['wes','«Отель „Гранд Будапешт“». Или «Вечное сияние».']]},
+ {t:'Суббота с девочками',d:[6],need:'sasha_friend',at:[6,13,30],s:[['sasha_friend','Суббота занята — я с девочками. Куда идём?'],['ava','Есть одна выставка — тебе понравится.'],['sam','Выезжай в 15:20 — успеешь с кофе.'],['>','sam','tim'],['T','Такси 15:20 → выставка']]},
+ {t:'Подарок для Оскара',need:'sasha_home',at:[3,18,15],s:[['sasha_home','У Оскара скоро праздник.'],['mark','Принял. Передаю Нике.'],['>','mark','nika'],['nika','Идея на полке. Достану, когда скажешь.'],['sasha_home','Доставай 🙂']]},
+ {t:'Уборка',need:'sasha_home',at:[6,8,30],s:[['sasha_home','Дома бардак. Всееее.'],['mark','Принял. Передаю Робину.'],['>','mark','robin'],['robin','Полы? Найду, кто помоет.'],['robin','Клининг нашёл. Время — Тиму.'],['>','robin','tim'],['T','Клининг — вт 18:00']]},
+ {t:'Без экрана',need:'sasha_home',at:[5,21,30],s:[['sasha_home','Устала от экранов.'],['mark','Принял. Передаю Элле.'],['>','mark','ella'],['ella','Как насчёт чего-то руками?'],['ella','Глина, акварель или пазл на тысячу деталей.']]},
+ {t:'Почта и счета',need:'sasha_home',at:[1,21,0],s:[['mia','Лишнее убрала. Из важного — одно письмо.'],['mia','И Platinumlist: распродажа, по-настоящему крутая.'],['sasha_home','А счета?'],['mark','Принял. Передаю Виктору.'],['>','mark','victor'],['victor','Чай, счета, полчаса — и свободна.'],['>','victor','tim'],['T','Счета с Виктором — сб 9:00']]},
+ {t:'Бриф',need:'sasha_home',at:[4,18,35],s:[['sasha_home','Что важного? Коротко.'],['mark','Принял. Передаю Бену.'],['>','mark','ben'],['ben','Только главное, три строчки.'],['ben','Ортопед в четверг. Счета в субботу. Воскресенье пустое.']]},
+ {t:'Новая фича',need:'sasha_lead',at:[2,10,0],s:[['sasha_lead','Давай по делу: что, кто, когда.'],['eva','Поняла. Это к Феликсу.'],['>','eva','felix'],['felix','Фича готова, пробелы подсветил.'],['vera','Хорошо. А кто должен сказать «да»?'],['sasha_lead','Risk и комплаенс. Нужна встреча.'],['eva','Время — через Тима.'],['>','eva','tim'],['T','Синк с Risk — ср 11:00']]},
+ {t:'Лимит показывает ноль',need:'sasha_lead',at:[3,14,0],s:[['sasha_lead','В приложении лимит показывает ноль.'],['eva','Поняла. Это к Белле.'],['>','eva','bella'],['bella','Шаги, ожидание, факт. Баг пойман.'],['karl','Короче: лимит считается так.'],['karl','Доступно — это лимит минус холды. Один холд завис.'],['steve','Спринт: зелёный, два жёлтых. Баг влезет.']]},
+ {t:'После встречи',need:'sasha_lead',at:[4,16,0],s:[['leo','Я всё записал, можешь не конспектировать.'],['sabina','Вот о чём договорились, в пяти строчках.'],['dan','В эфире: что вчера решили.'],['tina','Твоих — пять, чужих — три.'],['chris','Visa молчит. Черновик follow-up готов.'],['liza','Звучит как ты, а не как робот.'],['sasha_lead','Отправляем.']]},
+ {t:'Пуш про карту',need:'sasha_lead',at:[1,11,0],s:[['sasha_lead','Нужен пуш про новую карту.'],['eva','Поняла. Это к Миле.'],['>','eva','mila'],['mila','Запрос собран, CTA на месте.'],['mila','Дату запуска — Тиму.'],['>','mila','tim'],['T','Запуск пуша — вт 10:00']]},
+ {t:'Почему async',need:'sasha_lead',at:[5,15,0],s:[['sasha_lead','Почему этот вызов async?'],['eva','Поняла. Это к Адаму.'],['>','eva','adam'],['adam','Async — это как заказ в кафе по номерку.'],['kai','У Кейгана на это есть глава.']]},
+ {t:'Утро AI PM',need:'sasha_aipm',at:[2,7,30],s:[['sasha_aipm','Объясни так, будто я не разработчик.'],['newt','Три новости, ноль жаргона.'],['grace','Это готовый кейс — давай оформим.'],['sasha_aipm','Кейс про лимиты? Беру.']]},
+ {t:'Новый агент',need:'sasha_build',at:[4,19,30],s:[['sasha_build','А давай сделаем агента, который…'],['sasha_build','…сам собирает мне утренний бриф.'],['ben','Только главное, три строчки. Я в деле.'],['tim','Если он захочет ставить встречи — только через меня.']]},
+ {t:'Среда с коллегами',d:[3],need:'sasha_friend',at:[3,19,5],s:[['sasha_friend','Среда — вечер с коллегами!'],['sasha_friend','Суббота занята — я с девочками. А сегодня — с вами.'],['sam','Обратно — в 22:10, к сну успеешь.'],['>','sam','tim'],['T','Такси 22:10: кафе → дом']]}
 ];
 
 /* ---------- three ---------- */
 const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
-const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xffd3a8,55,150);
-const camera=new THREE.PerspectiveCamera(45,1,0.1,600);
-camera.position.set(30,34,34);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xffd3a8,90,220);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,600);camera.position.set(26,62,66);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.35;controls.minDistance=8;controls.maxDistance=130;
-
+controls.target.set(0,0,2);controls.enableDamping=true;controls.maxPolarAngle=1.32;controls.minDistance=8;controls.maxDistance=170;
 const hemi=new THREE.HemisphereLight(0xfff1e0,0x7fa865,0.6);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,1);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:120});
-scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:30,bottom:-30,near:1,far:160});scene.add(sun,sun.target);
 
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-const mats={floor:M(0xef8a42),slabSide:M(0xefe0c8),walk:M(0xeee3d0),grass:M(0x8fbf6a),road:M(0x8c8a84),white:M(0xfbf6ec),
- cream:M(0xeadcc2),cream2:M(0xe2cdab),brick:M(0xd9733d),brick2:M(0xc9622f),roof:M(0xe2652a),roof2:M(0xd2561f),
- trunk:M(0xe6d6b5),t1:M(0x6fa94f),t2:M(0x5a9442),t3:M(0x8dc163),bush:M(0x4f8a3d),soil:M(0xb8794a),water:M(0x8fc6c9),
- stone:M(0xd9ccb4),iron:M(0x6a5c50),dark:M(0x4a3a33)};
+const mats={slabSide:M(0xefe0c8),walk:M(0xeee3d0),grass:M(0x8fbf6a),road:M(0x8c8a84),white:M(0xfbf6ec),cream:M(0xeadcc2),cream2:M(0xe2cdab),brick:M(0xd9733d),brick2:M(0xc9622f),
+ roof:M(0xe2652a),roof2:M(0xd2561f),trunk:M(0xe6d6b5),t1:M(0x6fa94f),t2:M(0x5a9442),t3:M(0x8dc163),bush:M(0x4f8a3d),soil:M(0xb8794a),water:M(0x7fbfc6),
+ stone:M(0xd9ccb4),iron:M(0x6a5c50),dark:M(0x3d3a36),rose:M(0xe8a09a),green:M(0x3f9a6a),red:M(0xd64545),yellow:M(0xf2c12e),blue:M(0x4f7fb8),skin:M(0xf2cfae)};
 const winMat=new THREE.MeshLambertMaterial({color:0x7a8a92,emissive:0xffc06a,emissiveIntensity:0});
 const bulbMat=new THREE.MeshBasicMaterial({color:0x555555});
-function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+function mesh(g,m,x,y,z,p=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n),Ic=(r,d=1)=>new THREE.IcosahedronGeometry(r,d);
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
-const flags=[],cows=[];
 
-/* diorama slab on an orange floor */
-const SZ=N*S+5;
-mesh(new THREE.BoxGeometry(SZ,4,SZ),mats.slabSide,0,-2,0);
-mesh(new THREE.BoxGeometry(N*S+1,0.06,N*S+1),mats.road,0,0.03,0).castShadow=false;
-// blocks: sidewalk + lawn
-for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const x=W(bx*5+2.5),z=W(bz*5+2.5);
-  mesh(new THREE.BoxGeometry(8.3,0.22,8.3),mats.walk,x,0.11,z).castShadow=false;
-  mesh(new THREE.BoxGeometry(7.3,0.06,7.3),mats.grass,x,0.24,z).castShadow=false}
-// crosswalks next to every inner crossing
-const zebra=new THREE.BoxGeometry(0.22,0.02,1.2);
-for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5){const cx=W(i),cz=W(j);
-  for(const s of[-1,1]){if(j>0&&j<N-1||1){for(let k=-2;k<=2;k++){if(cz+s*2>-H*S&&cz+s*2<H*S)mesh(zebra,mats.white,cx+k*0.34,0.07,cz+s*1.75).castShadow=false;
-    if(cx+s*2>-H*S&&cx+s*2<H*S){const m=mesh(zebra,mats.white,cx+s*1.75,0.07,cz+k*0.34);m.rotation.y=Math.PI/2;m.castShadow=false}}}}}
+/* slab, river, roads */
+const X0=Wx(0),X1=Wx(NX-1),Z0=Wz(0),Z1=Wz(NZ-1),rL=BX(3)+4.25,rR=BX(4)-4.25;
+mesh(B(X1-X0+5,4,Z1-Z0+5),mats.slabSide,0,-2,0);
+mesh(B(rL-X0+1,0.06,Z1-Z0+1),mats.road,(X0-1+rL)/2,0.03,0).castShadow=false;
+mesh(B(X1+1-rR,0.06,Z1-Z0+1),mats.road,(X1+1+rR)/2,0.03,0).castShadow=false;
+mesh(B(rR-rL,0.1,Z1-Z0+2.4),mats.water,(rL+rR)/2,-0.02,0).castShadow=false;
+for(const s of[rL,rR])mesh(B(0.25,0.3,Z1-Z0+1),mats.stone,s,0.12,0);
+for(let j=0;j<NZ;j+=5){const z=Wz(j);mesh(B(rR-rL+0.6,0.12,1.9),mats.road,(rL+rR)/2,0.1,z).castShadow=false;for(const s of[-1,1])mesh(B(rR-rL+0.6,0.32,0.1),mats.white,(rL+rR)/2,0.3,z+s*0.95)}
+for(let bx=0;bx<7;bx++)for(let bz=0;bz<4;bz++){const x=BX(bx),z=BZ(bz);
+  mesh(B(8.3,0.22,8.3),mats.walk,x,0.11,z).castShadow=false;mesh(B(7.3,0.06,7.3),mats.grass,x,0.24,z).castShadow=false}
+const zebra=B(0.22,0.02,1.2);
+for(let i=0;i<NX;i+=5)if(i!=RC)for(let j=0;j<NZ;j+=5){const cx=Wx(i),cz=Wz(j);
+  for(const s of[-1,1])for(let k=-2;k<=2;k++){if(cz+s*2>Z0&&cz+s*2<Z1)mesh(zebra,mats.white,cx+k*0.34,0.07,cz+s*1.75).castShadow=false;
+    if(cx+s*2>X0&&cx+s*2<X1&&!(s>0&&i==RC-5)&&!(s<0&&i==RC+5)){const m=mesh(zebra,mats.white,cx+s*1.75,0.07,cz+k*0.34);m.rotation.y=Math.PI/2;m.castShadow=false}}}
+function lamp(x,z){mesh(Cy(0.04,0.06,2.4,6),mats.white,x,1.4,z);mesh(B(0.5,0.06,0.12),mats.white,x+0.2,2.6,z);mesh(B(0.2,0.1,0.14),bulbMat,x+0.4,2.54,z).castShadow=false}
+for(let i=0;i<NX;i+=5)if(i!=RC)for(let j=0;j<NZ;j+=5)lamp(Wx(i)+1.1,Wz(j)+1.1);
 
-/* greenery */
-function tree(x,z,s=1,p=scene){
-  mesh(new THREE.CylinderGeometry(0.1*s,0.14*s,1.2*s,6),mats.trunk,x,0.6*s+0.25,z,p);
-  const n=5+(Math.random()*3|0);
-  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i?0.45*s:0;mesh(new THREE.IcosahedronGeometry(rnd(0.45,0.62)*s,1),pick([mats.t1,mats.t2,mats.t3]),x+Math.cos(a)*r,(1.55+rnd(-.15,.35))*s+0.25,z+Math.sin(a)*r,p)}
-  mesh(new THREE.IcosahedronGeometry(0.5*s,1),mats.t3,x,2.15*s+0.25,z,p);
-}
-const leafy=tree,fir=tree;
-function bush(x,z,s=1){mesh(new THREE.IcosahedronGeometry(0.42*s,1),pick([mats.bush,mats.t2]),x,0.45*s,z)}
-function hedge(x,z,w,d){for(let i=0;i<Math.max(w,d)/0.8;i++)bush(x+(w>d?-w/2+0.4+i*0.8:0),z+(w>d?0:-d/2+0.4+i*0.8),0.8)}
-function lamp(x,z){
-  mesh(new THREE.CylinderGeometry(0.04,0.06,2.4,6),mats.white,x,1.4,z);
-  mesh(new THREE.BoxGeometry(0.5,0.06,0.12),mats.white,x+0.2,2.6,z);
-  const b=mesh(new THREE.BoxGeometry(0.2,0.1,0.14),bulbMat,x+0.4,2.54,z);b.castShadow=false;
-}
-
-/* townhouses with hip or gable roofs, cornices, framed windows and dormers */
-const frameG=new THREE.BoxGeometry(0.62,0.82,0.06),glassG=new THREE.BoxGeometry(0.46,0.66,0.08);
+/* greenery & props */
+function tree(x,z,s=1){mesh(Cy(0.1*s,0.14*s,1.2*s,6),mats.trunk,x,0.6*s+0.25,z);const n=5+(Math.random()*3|0);
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i?0.45*s:0;mesh(Ic(rnd(0.45,0.62)*s),pick([mats.t1,mats.t2,mats.t3]),x+Math.cos(a)*r,(1.55+rnd(-.15,.35))*s+0.25,z+Math.sin(a)*r)}
+  mesh(Ic(0.5*s),mats.t3,x,2.15*s+0.25,z)}
+function bush(x,z,s=1){mesh(Ic(0.42*s),pick([mats.bush,mats.t2]),x,0.45*s,z)}
+function bench(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0.27,z);g.rotation.y=ry;scene.add(g);mesh(B(1.4,0.1,0.45),mats.white,0,0.45,0,g);mesh(B(1.4,0.4,0.08),mats.white,0,0.7,-0.2,g);for(const s of[-0.6,0.6])mesh(B(0.08,0.45,0.4),mats.iron,s,0.22,0,g)}
+const frameG=B(0.62,0.82,0.06),glassG=B(0.46,0.66,0.08);
 function win(g,x,y,z,ry){const f=mesh(frameG,mats.white,x,y,z,g);f.rotation.y=ry;const q=mesh(glassG,winMat,x,y,z,g);q.rotation.y=ry;q.castShadow=false}
-function townhouse(L,o){
-  const {w=4.6,d=4,fl=2,wall=mats.cream,roof=mats.roof,hip=1,dz=-0.4,dx=0,dorm=1,flat=0,tower=0}=o||{};
-  const g=new THREE.Group();g.position.set(L.x+dx,0.27,L.z+dz);scene.add(g);
+function house(x,z,o){
+  const {w=4.6,d=4,fl=2,wall=mats.cream,roof=mats.roof,hip=1,dorm=1,flat=0,tower=0}=o||{};
+  const g=new THREE.Group();g.position.set(x,0.27,z);scene.add(g);
   const fh=1.15,h=fl*fh+0.3;
-  mesh(new THREE.BoxGeometry(w,h,d),wall,0,h/2,0,g);
-  mesh(new THREE.BoxGeometry(w+0.12,0.3,d+0.12),mats.white,0,0.15,0,g);
-  for(let f=1;f<fl;f++)mesh(new THREE.BoxGeometry(w+0.06,0.08,d+0.06),mats.white,0,0.3+f*fh,0,g);
-  mesh(new THREE.BoxGeometry(w+0.3,0.18,d+0.3),mats.white,0,h,0,g);
+  mesh(B(w,h,d),wall,0,h/2,0,g);mesh(B(w+0.12,0.3,d+0.12),mats.white,0,0.15,0,g);
+  for(let f=1;f<fl;f++)mesh(B(w+0.06,0.08,d+0.06),mats.white,0,0.3+f*fh,0,g);
+  mesh(B(w+0.3,0.18,d+0.3),mats.white,0,h,0,g);
   const nx=Math.max(2,Math.round(w/1.05)),nz=Math.max(2,Math.round(d/1.1));
   for(let f=0;f<fl;f++){const y=0.3+f*fh+fh/2;
-    for(let i=0;i<nx;i++){const x=-w/2+(i+0.5)*w/nx;if(f==0&&Math.abs(x)<0.5)continue;win(g,x,y,d/2+0.02,0);win(g,x,y,-d/2-0.02,0)}
-    for(let i=0;i<nz;i++){const z=-d/2+(i+0.5)*d/nz;win(g,w/2+0.02,y,z,Math.PI/2);win(g,-w/2-0.02,y,z,Math.PI/2)}}
-  mesh(new THREE.BoxGeometry(0.9,1.1,0.1),mats.dark,0,0.85,d/2+0.04,g);
-  mesh(new THREE.BoxGeometry(1.2,0.1,0.5),mats.white,0,1.45,d/2+0.25,g);
-  mesh(new THREE.BoxGeometry(1.4,0.15,0.6),mats.stone,0,0.08,d/2+0.35,g);
-  if(flat){mesh(new THREE.BoxGeometry(w+0.1,0.35,d+0.1),mats.white,0,h+0.2,0,g);
-    const r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,1.2,4),roof,0,h+0.9,0,g);r.rotation.y=Math.PI/4;r.scale.set(w*0.45,1,d*0.45)}
+    for(let i=0;i<nx;i++){const xx=-w/2+(i+0.5)*w/nx;if(f==0&&Math.abs(xx)<0.5)continue;win(g,xx,y,d/2+0.02,0);win(g,xx,y,-d/2-0.02,0)}
+    for(let i=0;i<nz;i++){const zz=-d/2+(i+0.5)*d/nz;win(g,w/2+0.02,y,zz,Math.PI/2);win(g,-w/2-0.02,y,zz,Math.PI/2)}}
+  mesh(B(0.9,1.1,0.1),mats.dark,0,0.85,d/2+0.04,g);mesh(B(1.2,0.1,0.5),mats.white,0,1.45,d/2+0.25,g);mesh(B(1.4,0.15,0.6),mats.stone,0,0.08,d/2+0.35,g);
+  if(flat){mesh(B(w+0.1,0.35,d+0.1),mats.white,0,h+0.2,0,g);const r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,1.2,4),roof,0,h+0.9,0,g);r.rotation.y=Math.PI/4;r.scale.set(w*0.45,1,d*0.45)}
   else if(hip){const rh=Math.min(w,d)*0.42,r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,rh,4),roof,0,h+rh/2+0.09,0,g);r.rotation.y=Math.PI/4;r.scale.set(w+0.5,1,d+0.5)}
   else{const rh=w*0.32,tri=new THREE.Shape();tri.moveTo(-w/2-0.3,0);tri.lineTo(w/2+0.3,0);tri.lineTo(0,rh);tri.lineTo(-w/2-0.3,0);
     const gm=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:d+0.5,bevelEnabled:false}),roof);gm.position.set(0,h+0.09,-(d+0.5)/2);gm.castShadow=gm.receiveShadow=true;g.add(gm)}
   if(dorm&&!flat){const rh=hip?Math.min(w,d)*0.42:w*0.32;
-    for(const x of(w>4.2?[-w/4,w/4]:[0])){const dg=new THREE.Group();dg.position.set(x,h+rh*0.3,d/2-0.2);g.add(dg);
-      mesh(new THREE.BoxGeometry(0.8,0.7,0.8),wall,0,0.3,0,dg);win(dg,0,0.3,0.42,0);
-      const dr=mesh(new THREE.ConeGeometry(0.62,0.45,4),roof,0,0.88,0,dg);dr.rotation.y=Math.PI/4}}
-  if(!flat)mesh(new THREE.BoxGeometry(0.35,1,0.35),mats.brick2,w/3,h+0.6,-d/4,g);
-  if(tower){mesh(new THREE.BoxGeometry(1.5,tower,1.5),wall,-w/2+0.75,h+tower/2,-d/2+0.75,g);
-    mesh(new THREE.BoxGeometry(1.7,0.16,1.7),mats.white,-w/2+0.75,h+tower,-d/2+0.75,g);
-    const c=mesh(new THREE.CylinderGeometry(0.42,0.42,0.06,20),mats.white,-w/2+0.75,h+tower-0.7,-d/2+1.52,g);c.rotation.x=Math.PI/2;
-    const sp=mesh(new THREE.ConeGeometry(1.05,3,4),roof,-w/2+0.75,h+tower+1.5,-d/2+0.75,g);sp.rotation.y=Math.PI/4;
-    mesh(new THREE.CylinderGeometry(0.03,0.03,0.8,4),mats.iron,-w/2+0.75,h+tower+3.3,-d/2+0.75,g)}
-  return g;
+    for(const xx of(w>4.2?[-w/4,w/4]:[0])){const dg=new THREE.Group();dg.position.set(xx,h+rh*0.3,d/2-0.2);g.add(dg);
+      mesh(B(0.8,0.7,0.8),wall,0,0.3,0,dg);win(dg,0,0.3,0.42,0);const dr=mesh(new THREE.ConeGeometry(0.62,0.45,4),roof,0,0.88,0,dg);dr.rotation.y=Math.PI/4}}
+  if(!flat)mesh(B(0.35,1,0.35),mats.brick2,w/3,h+0.6,-d/4,g);
+  if(tower){const tx=-w/2+0.75,tz=-d/2+0.75;mesh(B(1.5,tower,1.5),wall,tx,h+tower/2,tz,g);mesh(B(1.7,0.16,1.7),mats.white,tx,h+tower,tz,g);
+    const c=mesh(Cy(0.42,0.42,0.06,20),mats.white,tx,h+tower-0.7,tz+0.77,g);c.rotation.x=Math.PI/2;
+    const sp=mesh(new THREE.ConeGeometry(1.05,3,4),roof,tx,h+tower+1.5,tz,g);sp.rotation.y=Math.PI/4}
+  g.userData={h,d,w};return g;
 }
-function bench(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0.27,z);g.rotation.y=ry;scene.add(g);mesh(new THREE.BoxGeometry(1.4,0.1,0.45),mats.white,0,0.45,0,g);mesh(new THREE.BoxGeometry(1.4,0.4,0.08),mats.white,0,0.7,-0.2,g);for(const s of[-0.6,0.6])mesh(new THREE.BoxGeometry(0.08,0.45,0.4),mats.iron,s,0.22,0,g)}
+function sign(g,y,z,mat,w=1.6){mesh(B(w,0.5,0.1),mat,0,y,z,g)}
+function kioskBox(x,z,col,w=2.2){const g=new THREE.Group();g.position.set(x,0.27,z);scene.add(g);mesh(B(w,1.6,1.6),mats.cream,0,0.8,0,g);
+  mesh(B(w*0.7,0.6,0.08),winMat,0,1.05,0.82,g);for(let s=0;s<4;s++){const st=mesh(B(w/4,0.07,0.9),s%2?mats.white:col,-w*3/8+s*w/4,1.8,0.95,g);st.rotation.x=0.3}
+  mesh(B(w+0.2,0.15,1.8),mats.white,0,1.66,0,g);return g}
+const parked=[];
+const BUILD={
+ home:L=>{house(L.x,L.z-0.6,{w:4.6,d:3.8,fl:2,wall:mats.cream,hip:1});tree(L.x-2.9,L.z-2.9,0.85);tree(L.x+2.9,L.z-2.8,0.75);for(let i=0;i<4;i++)bush(L.x-3+i*0.6,L.z+3.1,0.6)},
+ townhall:L=>{house(L.x,L.z-0.7,{w:6.2,d:4.4,fl:3,wall:mats.cream,hip:1,tower:3.2});tree(L.x+3.1,L.z+2.9,0.7)},
+ tower:L=>{const g=house(L.x,L.z-0.8,{w:3.4,d:3.4,fl:5,wall:mats.cream2,flat:1});const{h,d}=g.userData;
+   const c=mesh(Cy(0.75,0.75,0.08,24),mats.white,0,h-0.9,d/2+0.08,g);c.rotation.x=Math.PI/2;mesh(B(0.06,0.55,0.04),mats.dark,0,h-0.75,d/2+0.13,g);mesh(B(0.4,0.06,0.04),mats.dark,0.17,h-0.9,d/2+0.13,g);
+   tree(L.x-2.9,L.z-2.6,0.8);tree(L.x+2.9,L.z-2.6,0.8);bench(L.x+2.6,L.z+2.9)},
+ post:L=>{house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.brick,hip:0,dorm:0});mesh(B(0.45,0.8,0.4),mats.blue,L.x+1.2,0.7,L.z+2)},
+ kiosk:L=>{kioskBox(L.x,L.z-0.4,mats.roof);mesh(B(0.8,0.7,0.3),mats.white,L.x+1.1,0.62,L.z+1)},
+ bank:L=>{const g=house(L.x,L.z-0.7,{w:6,d:4.2,fl:2,wall:mats.cream,flat:1,dorm:0});for(const x of[-2.2,-0.75,0.75,2.2])mesh(Cy(0.16,0.18,2.4),mats.white,L.x+x,1.47,L.z+1.6);tree(L.x-3,L.z-3,0.7)},
+ clinic:L=>{const g=house(L.x,L.z-1,{w:4.6,d:4.2,fl:3,wall:mats.white,flat:1,dorm:0});const{h,d}=g.userData;mesh(B(0.9,0.28,0.1),mats.green,0,h-0.5,d/2+0.08,g);mesh(B(0.28,0.9,0.1),mats.green,0,h-0.5,d/2+0.08,g);tree(L.x-2,L.z+3,0.6)},
+ pharmacy:L=>{const g=kioskBox(L.x,L.z+0.6,mats.green,2);mesh(B(0.5,0.16,0.1),mats.green,0,2.3,0.4,g);mesh(B(0.16,0.5,0.1),mats.green,0,2.3,0.4,g)},
+ gym:L=>{const g=house(L.x,L.z-0.7,{w:6.2,d:4.2,fl:2,wall:mats.brick,hip:1});const{h,d}=g.userData;const db=new THREE.Group();db.position.set(0,h-0.6,d/2+0.2);g.add(db);
+   mesh(Cy(0.05,0.05,1.2,6),mats.dark,0,0,0,db).rotation.z=Math.PI/2;for(const s of[-0.6,0.6])mesh(Cy(0.22,0.22,0.2,12),mats.dark,s,0,0,db).rotation.z=Math.PI/2;tree(L.x+3.1,L.z+3,0.7)},
+ salon:L=>{const g=house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.cream2,hip:1,dorm:0});const aw=mesh(B(3,0.08,0.9),mats.rose,L.x,1.75,L.z+1.4);aw.rotation.x=0.3;bush(L.x+1.3,L.z+3)},
+ hobby:L=>{house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.brick2,hip:0,dorm:0});const p=mesh(Cy(0.45,0.45,0.08,16),mats.white,L.x+1.1,1.9,L.z+1.2);p.rotation.x=Math.PI/2;
+   [0xe2652a,0x4f7fb8,0xf2c12e,0x3f9a6a].forEach((c,i)=>mesh(Cy(0.08,0.08,0.1,8),M(c),L.x+1.1+Math.cos(i*1.4)*0.25,1.9+Math.sin(i*1.4)*0.25,L.z+1.25).rotation.x=Math.PI/2)},
+ cinema:L=>{const g=house(L.x,L.z-0.8,{w:6.2,d:4,fl:2,wall:mats.brick2,flat:1,dorm:0});const{d}=g.userData;mesh(B(4.6,0.6,0.5),bulbMat,0,2.05,d/2+0.3,g);
+   [0xe2652a,0x4f7fb8,0xf2c12e].forEach((c,i)=>mesh(B(0.7,1,0.06),M(c),-2.3+i*2.3,0.95,d/2+0.06,g));tree(L.x-3.1,L.z+3,0.6)},
+ taxi:L=>{for(let i=0;i<3;i++){const c=car(0xf2c12e);c.position.set(L.x-2.2+i*2.2,0.27,L.z+0.2);parked.push(c)}
+   mesh(Cy(0.05,0.05,2.4,6),mats.white,L.x-3,1.4,L.z+2.6);mesh(B(1,0.4,0.1),mats.yellow,L.x-3,2.5,L.z+2.6);mesh(B(1.6,1.2,1.2),mats.cream,L.x+2.6,0.87,L.z-2.4);tree(L.x+2.9,L.z+2.9,0.6)},
+ cafe:L=>{house(L.x,L.z-0.9,{w:5.6,d:4,fl:2,wall:mats.brick,hip:1});const aw=mesh(B(5.4,0.1,1.1),mats.white,L.x,1.75,L.z+1.5);aw.rotation.x=0.3;
+   for(const x of[-1.8,0,1.8]){mesh(Cy(0.38,0.38,0.05,12),mats.white,L.x+x,1.02,L.z+2.6);mesh(Cy(0.05,0.05,0.75,5),mats.iron,L.x+x,0.65,L.z+2.6)}},
+ agentlab:L=>{const g=house(L.x,L.z-0.8,{w:5.4,d:4,fl:2,wall:mats.white,flat:1,dorm:0});const{h}=g.userData;mesh(Cy(0.04,0.04,2.4,6),mats.iron,1.8,h+1.6,-1,g);mesh(new THREE.SphereGeometry(0.2,10,8),mats.red,1.8,h+2.85,-1,g);
+   const r=new THREE.Group();r.position.set(L.x-2.6,0.27,L.z+2.6);scene.add(r);mesh(B(0.5,0.6,0.4),mats.white,0,0.5,0,r);mesh(B(0.42,0.32,0.36),mats.white,0,0.98,0,r);mesh(B(0.3,0.08,0.04),mats.blue,0,1,0.19,r)},
+ sunday:L=>{tree(L.x-2.4,L.z-1.2,1.1);tree(L.x+2.4,L.z-1.2,1.1);const hm=mesh(B(4,0.12,0.9),mats.rose,L.x,1.0,L.z-1.2);hm.scale.y=1;
+   for(const s of[-1,1])mesh(Cy(0.02,0.02,1.3,4),mats.white,L.x+s*2.2,1.4,L.z-1.2).rotation.z=s*0.9;
+   for(let i=0;i<10;i++)mesh(Ic(0.16,0),pick([mats.red,mats.yellow,mats.white,mats.rose]),L.x-3+i*0.66,0.4,L.z-3.2);bench(L.x+2.2,L.z+2.4);
+   const p=mesh(Cy(1.1,1.1,0.06,20),mats.water,L.x-2.2,0.3,L.z+2.2);p.scale.z=0.7},
+ decor:L=>{mesh(Cy(1.3,1.4,0.45,20),mats.white,L.x,0.45,L.z);mesh(Cy(1.1,1.1,0.1,20),mats.water,L.x,0.66,L.z);mesh(Cy(0.12,0.2,1.4,10),mats.white,L.x,1.1,L.z);
+   for(const[a,b]of[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]])tree(L.x+a,L.z+b,0.95);bench(L.x,L.z-2.4);bench(L.x-2.4,L.z,Math.PI/2)},
+ grove:L=>{const n=L.w>5?6:3;for(let i=0;i<n;i++)tree(L.x+rnd(-L.w/2+0.9,L.w/2-0.9),L.z+rnd(-3,3),rnd(0.75,1.1));for(let i=0;i<n;i++)bush(L.x+rnd(-L.w/2+0.6,L.w/2-0.6),L.z+rnd(-3.2,3.2),rnd(0.6,1))},
+ gifts:L=>{const g=house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.cream,hip:1,dorm:0});mesh(B(0.6,0.5,0.6),mats.red,L.x+1.1,0.52,L.z+1.6);mesh(B(0.62,0.1,0.14),mats.yellow,L.x+1.1,0.78,L.z+1.6)},
+ billboard:L=>{mesh(Cy(0.65,0.65,2.6,18),mats.cream,L.x,1.57,L.z-0.6);[0xe2652a,0x4f7fb8,0xf2c12e].forEach((c,i)=>mesh(Cy(0.67,0.67,0.5,18),M(c),L.x,0.9+i*0.65,L.z-0.6));
+   mesh(new THREE.SphereGeometry(0.7,16,8,0,Math.PI*2,0,Math.PI/2),mats.roof,L.x,2.87,L.z-0.6);bench(L.x,L.z+2.2)},
+ storage:L=>{house(L.x,L.z-0.6,{w:2.8,d:2.8,fl:1,wall:mats.brick2,hip:0,dorm:0});mesh(B(0.5,0.6,0.5),mats.soil,L.x+1.1,0.57,L.z+1.9)},
+ office:L=>{const g=house(L.x,L.z-0.8,{w:6.2,d:4.4,fl:4,wall:mats.cream2,flat:1,dorm:0});const{h,d}=g.userData;mesh(B(3,0.5,0.1),mats.white,0,h-0.35,d/2+0.08,g);mesh(B(2.6,0.12,0.12),mats.roof,0,h-0.35,d/2+0.14,g)},
+ workhall:L=>{house(L.x,L.z-0.7,{w:6.2,d:4.4,fl:3,wall:mats.brick,roof:mats.roof2,hip:1,tower:3})},
+ academy:L=>{house(L.x,L.z-0.8,{w:6,d:4.2,fl:2,wall:mats.cream,hip:0,dorm:0});for(const x of[-2.2,-0.75,0.75,2.2])mesh(Cy(0.15,0.17,2.3),mats.white,L.x+x,1.42,L.z+1.55);tree(L.x+3,L.z-3,0.7)},
+ ado:L=>{const g=house(L.x,L.z-0.7,{w:6,d:4.2,fl:2,wall:mats.brick2,hip:0});const t=mesh(new THREE.TorusGeometry(0.45,0.13,6,8),mats.white,0,1.9,g.userData.d/2+0.12,g)},
+ radio:L=>{const g=house(L.x-0.8,L.z-0.7,{w:4.6,d:4,fl:2,wall:mats.cream,hip:1});
+   for(let i=0;i<6;i++)mesh(Cy(0.08-i*0.008,0.09-i*0.008,0.8,6),i%2?mats.white:mats.red,L.x+2.6,0.67+i*0.8,L.z-1.8);radioLight=mesh(new THREE.SphereGeometry(0.14,8,6),bulbMat,L.x+2.6,5.3,L.z-1.8)},
+ library:L=>{house(L.x,L.z-0.8,{w:6,d:4.4,fl:2,wall:mats.cream,flat:1,dorm:0});for(const x of[-2.2,-0.75,0.75,2.2])mesh(Cy(0.16,0.18,2.4),mats.white,L.x+x,1.47,L.z+1.6);tree(L.x+3.1,L.z-3,0.8)},
+ debts:L=>{kioskBox(L.x,L.z-0.4,mats.yellow,2.4);mesh(B(1.2,0.12,0.5),mats.white,L.x,1.15,L.z+0.6)},
+ engineer:L=>{const g=house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.brick,hip:0,dorm:0});mesh(new THREE.TorusGeometry(0.35,0.1,6,8),mats.white,0,1.95,g.userData.d/2+0.1,g)},
+ postoffice:L=>{house(L.x,L.z-0.7,{w:5.8,d:4.2,fl:2,wall:mats.brick,hip:1});mesh(B(0.45,0.8,0.4),mats.blue,L.x+2.6,0.7,L.z+2)},
+ career:L=>{const g=house(L.x,L.z-0.8,{w:5.4,d:4.2,fl:3,wall:mats.white,flat:1,dorm:0});const{h,d}=g.userData;mesh(B(3.4,0.45,0.1),mats.blue,0,h-0.4,d/2+0.08,g);tree(L.x-3,L.z+2.9,0.7)},
+ gallery:L=>{const g=house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.cream,flat:1,dorm:0});[0xe2652a,0x4f7fb8].forEach((c,i)=>{mesh(B(0.8,0.6,0.06),mats.white,-0.8+i*1.6,0.9,g.userData.d/2+0.05,g);mesh(B(0.6,0.42,0.08),M(c),-0.8+i*1.6,0.9,g.userData.d/2+0.06,g)})},
+ newsstand:L=>{kioskBox(L.x,L.z-0.4,mats.blue,2.2);for(let i=0;i<3;i++)mesh(B(0.5,0.02,0.36),mats.white,L.x-0.6+i*0.6,1.0,L.z+0.55)}
+};
+let radioLight=null;
+function car(col){const g=new THREE.Group();scene.add(g);const c=M(col??pick([0xc94a2a,0xf6efe2,0x7d8c95,0xe2a33a,0x3d4f5c,0xb8b0a0]));
+  mesh(B(0.62,0.3,1.25),c,0,0.3,0,g);mesh(B(0.54,0.24,0.68),c,0,0.56,-0.05,g);const gl=mesh(B(0.56,0.18,0.7),winMat,0,0.56,-0.05,g);gl.scale.set(1.01,0.9,0.9);
+  for(const[a,b]of[[0.3,0.4],[-0.3,0.4],[0.3,-0.4],[-0.3,-0.4]])mesh(Cy(0.14,0.14,0.1,10),mats.dark,a,0.14,b,g).rotation.z=Math.PI/2;return g}
+const hit=[];
+for(const L of Object.values(LOC)){BUILD[L.t](L);const hb=new THREE.Mesh(B(L.w,5,L.d),new THREE.MeshBasicMaterial());hb.visible=false;hb.position.set(L.x,2.5,L.z+L.hz);hb.userData.loc=L.k;scene.add(hb);hit.push(hb)}
+const cars=[];
+for(let i=0;i<14;i++){const g=car(),dir=pick([-1,1]),alongX=Math.random()<.55;
+  const line=alongX?Wz(pick([0,5,10,15,20])):Wx(pick([0,5,10,15,25,30,35]));cars.push({g,line,dir,alongX,t:alongX?rnd(X0,X1):rnd(Z0,Z1),lane:dir*0.45})}
+function moveCars(d){for(const c of cars){const lo=c.alongX?X0:Z0,hi=c.alongX?X1:Z1;c.t+=c.dir*d*3;if(c.t>hi)c.t=lo;if(c.t<lo)c.t=hi;
+  if(c.alongX){c.g.position.set(c.t,0.06+(c.t>rL&&c.t<rR?0.08:0),c.line+c.lane);c.g.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2}else{c.g.position.set(c.line+c.lane,0.06,c.t);c.g.rotation.y=c.dir>0?0:Math.PI}}}
 
-const HOUSES=[{wall:mats.cream,roof:mats.roof,fl:2,hip:1},{wall:mats.brick,roof:mats.roof2,fl:3,hip:0,w:4.2},{wall:mats.cream2,roof:mats.roof,fl:2,hip:0},{wall:mats.brick,roof:mats.roof,fl:2,hip:1,w:5},{wall:mats.cream,roof:mats.roof2,fl:3,hip:1,w:4.4},{wall:mats.brick2,roof:mats.roof,fl:2,hip:0}];
-let hi=0;
-for(const k of LAYOUT){
-  const L=LOC[k];
-  if(L.t=='house'){townhouse(L,HOUSES[hi++%6]);tree(L.x-2.9,L.z-2.9,0.85);tree(L.x+2.9,L.z-2.8,0.75);bush(L.x-2.9,L.z+2.9);bush(L.x+2.9,L.z+2.9)}
-  if(L.t=='cafe'){townhouse(L,{w:5.6,d:4,fl:2,wall:mats.brick,roof:mats.roof,hip:1});
-    const aw=mesh(new THREE.BoxGeometry(5.4,0.1,1.1),mats.white,L.x,1.75,L.z+2.25);aw.rotation.x=0.3;
-    for(const x of[-1.8,0,1.8]){mesh(new THREE.CylinderGeometry(0.38,0.38,0.05,12),mats.white,L.x+x,1.02,L.z+3.3);mesh(new THREE.CylinderGeometry(0.05,0.05,0.75,5),mats.iron,L.x+x,0.65,L.z+3.3)}
-    tree(L.x-3,L.z-3,0.8);tree(L.x+3,L.z-3,0.8)}
-  if(L.t=='library'){townhouse(L,{w:6,d:4.6,fl:2,wall:mats.cream,roof:mats.roof,flat:1,dorm:0});for(const x of[-2.2,-0.75,0.75,2.2])mesh(new THREE.CylinderGeometry(0.16,0.18,2.4,10),mats.white,L.x+x,1.47,L.z+2.25);tree(L.x+3.1,L.z-3,0.8);bush(L.x-3,L.z+2.9)}
-  if(L.t=='workshop'){townhouse(L,{w:5,d:4.2,fl:2,wall:mats.brick2,roof:mats.roof2,hip:0,dorm:0});tree(L.x-3,L.z-3,0.8);bush(L.x+3,L.z+3);bush(L.x-3,L.z+3)}
-  if(L.t=='hall'){townhouse(L,{w:6.2,d:4.6,fl:3,wall:mats.cream,roof:mats.roof,hip:1,tower:3.2});tree(L.x+3.1,L.z+2.9,0.7);bench(L.x-2.6,L.z+3.1)}
-  if(L.t=='market'){for(let i=0;i<4;i++){const x=L.x+(i%2?1.9:-1.9),z=L.z+(i<2?-1.6:1.8);
-    mesh(new THREE.BoxGeometry(2,0.85,1.1),mats.cream2,x,0.7,z);for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(0.15,0),M([0xe2652a,0xe9b949,0xb7ae62,0xd9733d][(i+j)%4]),x-0.7+j*0.45,1.2,z);
-    for(let s=0;s<4;s++){const st=mesh(new THREE.BoxGeometry(0.58,0.07,1.4),s%2?mats.white:mats.roof,x-0.87+s*0.58,2.15,z);st.rotation.x=0.2}
-    for(const dx of[-1,1])mesh(new THREE.CylinderGeometry(0.04,0.04,1.9,5),mats.white,x+dx,1.2,z+0.55)}
-    tree(L.x-3.2,L.z,0.7);tree(L.x+3.2,L.z,0.7)}
-  if(L.t=='park'){mesh(new THREE.CylinderGeometry(1.4,1.5,0.45,20),mats.white,L.x,0.45,L.z);mesh(new THREE.CylinderGeometry(1.2,1.2,0.1,20),mats.water,L.x,0.66,L.z);mesh(new THREE.CylinderGeometry(0.12,0.2,1.4,10),mats.white,L.x,1.1,L.z);
-    for(const[a,b]of[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]])tree(L.x+a,L.z+b,1);bench(L.x,L.z-2.6);bench(L.x-2.6,L.z,Math.PI/2)}
-  if(L.t=='garden'){for(let i=0;i<4;i++){mesh(new THREE.BoxGeometry(6,0.3,0.9),mats.soil,L.x,0.4,L.z-2.4+i*1.6);for(let j=0;j<7;j++)mesh(new THREE.IcosahedronGeometry(0.24,0),i%2?mats.t1:mats.t2,L.x-2.7+j*0.9,0.65,L.z-2.4+i*1.6)}}
-  if(L.t=='pond'){const p=mesh(new THREE.CylinderGeometry(2.8,2.8,0.1,28),mats.water,L.x,0.3,L.z+0.3);p.scale.z=0.75;
-    const rim=mesh(new THREE.TorusGeometry(2.8,0.12,6,32),mats.white,L.x,0.32,L.z+0.3);rim.rotation.x=Math.PI/2;rim.scale.y=0.75;
-    tree(L.x-3,L.z-3,0.9);tree(L.x+3,L.z-2.9,1);bench(L.x+2.6,L.z+3.1)}
-  if(L.t=='forest'){for(let i=0;i<7;i++)tree(L.x+rnd(-3,3),L.z+rnd(-3,3),rnd(0.75,1.15));for(let i=0;i<6;i++)bush(L.x+rnd(-3.2,3.2),L.z+rnd(-3.2,3.2),rnd(0.7,1.1))}
-}
-for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5)lamp(W(i)+1.1,W(j)+1.1);
-
-/* cars: some parked, some driving round the streets */
-const cars=[],CARC=[0xc94a2a,0xf6efe2,0x7d8c95,0xe2a33a,0x3d4f5c,0xb8b0a0];
-function car(){const g=new THREE.Group();scene.add(g);const c=M(pick(CARC));
-  mesh(new THREE.BoxGeometry(0.62,0.3,1.25),c,0,0.3,0,g);mesh(new THREE.BoxGeometry(0.54,0.24,0.68),c,0,0.56,-0.05,g);
-  const gl=mesh(new THREE.BoxGeometry(0.56,0.18,0.7),winMat,0,0.56,-0.05,g);gl.scale.set(1.01,0.9,0.9);
-  for(const[a,b]of[[0.3,0.4],[-0.3,0.4],[0.3,-0.4],[-0.3,-0.4]]){const w=mesh(new THREE.CylinderGeometry(0.14,0.14,0.1,10),mats.dark,a,0.14,b,g);w.rotation.z=Math.PI/2}
-  return g}
-for(let i=0;i<14;i++){const g=car(),line=W(pick([0,5,10,15,20])),dir=pick([-1,1]),alongX=Math.random()<.5,moving=i<8;
-  cars.push({g,line,dir,alongX,moving,t:rnd(-H*S,H*S),lane:moving?dir*0.45:dir*0.75})}
-function moveCars(dt){for(const c of cars){if(c.moving){c.t+=c.dir*dt*3;if(c.t>H*S)c.t=-H*S;if(c.t<-H*S)c.t=H*S}
-  if(c.alongX){c.g.position.set(c.t,0.06,c.line+c.lane);c.g.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2}
-  else{c.g.position.set(c.line+c.lane,0.06,c.t);c.g.rotation.y=c.dir>0?0:Math.PI}}}
-
-/* ---------- agents ---------- */
-const agents=[];
-const ring=mesh(new THREE.TorusGeometry(0.55,0.07,6,24),M(0xffffff),0,0.08,0);ring.rotation.x=Math.PI/2;ring.visible=false;ring.castShadow=false;
-function spot(k){const L=LOC[k];return L.open?new THREE.Vector3(L.x+(Math.random()-.5)*5,0,L.z+(Math.random()-.5)*5):new THREE.Vector3(L.x+(Math.random()-.5)*4,0,L.z+2.9+Math.random()*0.8)}
-const hairMat=M(0x3b2a22);
-function addAgent(p){
+/* ---------- residents: figures ---------- */
+const hairMats=HAIR.map(h=>M(new THREE.Color(h)));
+function addProp(g,p,m){const [k,c]=p.split(':'),cm=c?M(new THREE.Color(c)):null;switch(k){
+ case'laptop':mesh(B(0.46,0.03,0.32),mats.dark,0,0.5,0.32,g);{const l=mesh(B(0.46,0.3,0.03),mats.dark,0,0.66,0.47,g);l.rotation.x=-0.25}break;
+ case'cup':mesh(Cy(0.07,0.06,0.15,8),mats.white,0.3,0.52,0.16,g);break;
+ case'band':{const t=mesh(new THREE.TorusGeometry(0.24,0.035,6,16),cm||mats.white,0,1.02,0,g);t.rotation.x=Math.PI/2}break;
+ case'tools':mesh(B(0.06,0.36,0.06),mats.iron,0.33,0.45,0.12,g);mesh(B(0.18,0.07,0.07),mats.iron,0.33,0.64,0.12,g);break;
+ case'glasses':mesh(B(0.34,0.06,0.04),mats.dark,0,0.98,0.23,g);break;
+ case'bag':mesh(B(0.1,0.28,0.24),cm||mats.roof,0.34,0.42,0,g);break;
+ case'book':mesh(B(0.28,0.34,0.07),cm||mats.roof2,0,0.52,0.32,g);break;
+ case'hat':mesh(Cy(0.34,0.34,0.03,16),cm||mats.dark,0,1.17,0,g);mesh(Cy(0.21,0.22,0.24,16),cm||mats.dark,0,1.3,0,g);break;
+ case'clip':mesh(B(0.28,0.36,0.03),mats.soil,0,0.55,0.32,g);mesh(B(0.22,0.28,0.01),mats.white,0,0.54,0.34,g);break;
+ case'paper':{const s=mesh(B(0.24,0.3,0.015),mats.white,0.26,0.55,0.24,g);s.rotation.y=-0.4}break;
+ case'cross':mesh(B(0.18,0.06,0.02),cm||mats.red,0,0.58,0.3,g);mesh(B(0.06,0.18,0.02),cm||mats.red,0,0.58,0.3,g);break;
+ case'leaf':mesh(Ic(0.11,0),mats.t1,0.3,0.55,0.15,g);break;
+ case'dumbbell':mesh(Cy(0.03,0.03,0.4,6),mats.dark,0.34,0.42,0.1,g).rotation.z=Math.PI/2;for(const s of[0.16,0.52])mesh(new THREE.SphereGeometry(0.08,8,6),mats.dark,s,0.42,0.1,g);break;
+ case'headset':{const t=mesh(new THREE.TorusGeometry(0.26,0.03,6,16,Math.PI),mats.dark,0,0.98,0,g);for(const s of[-1,1])mesh(new THREE.SphereGeometry(0.07,8,6),mats.dark,s*0.26,0.95,0,g)}break;
+ case'gift':mesh(B(0.24,0.24,0.24),mats.red,0.3,0.5,0.18,g);mesh(B(0.26,0.05,0.07),mats.yellow,0.3,0.62,0.18,g);break;
+ case'camera':mesh(B(0.24,0.16,0.12),mats.dark,0,0.62,0.3,g);mesh(Cy(0.05,0.05,0.08,8),mats.dark,0,0.62,0.4,g).rotation.x=Math.PI/2;break}}
+const GOLD=137.508;let ci=0;
+R.forEach(([id,n,r,l,h,hs,p,ch,f,col,sch])=>{
+  const sasha=id.startsWith('sasha'),color=col||`hsl(${(ci++*GOLD+20)%360},48%,${ci%2?50:42}%)`;
   const g=new THREE.Group();g.scale.setScalar(1.5);scene.add(g);
-  const m=M(new THREE.Color(p.col));
-  const body=mesh(new THREE.CylinderGeometry(0.26,0.34,0.7,10),m,0,0.35,0,g);
-  const head=mesh(new THREE.SphereGeometry(0.24,12,10),M(0xf5d0b0),0,0.95,0,g);
-  mesh(new THREE.SphereGeometry(0.255,12,6,0,Math.PI*2,0,1.3),hairMat,0,1.02,0,g);mesh(new THREE.SphereGeometry(0.13,10,8),hairMat,0,0.92,-0.24,g);
-  const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=p.name.replace(/ Sasha$/,'');$('#labels').append(lab);
-  const a=Object.assign({},p,{talk:[],say:'',sayUntil:0,g,lab,bub:lab.querySelector('.bub'),mode:'stay',path:[],mem:[],lane:(Math.random()-.5)*0.6,chat:0,cool:{},at:p.plan[0][1],goal:null,phase:Math.random()*6});
-  const s=spot(a.at);g.position.copy(s);g.traverse(o=>o.userData.agent=a);
-  agents.push(a);return a;
-}
+  const m=M(new THREE.Color(color)),hm=hairMats[h];
+  mesh(Cy(0.26,0.34,0.7,12),m,0,0.35,0,g);mesh(new THREE.SphereGeometry(0.24,14,10),mats.skin,0,0.95,0,g);
+  mesh(new THREE.SphereGeometry(0.255,14,7,0,Math.PI*2,0,1.3),hm,0,1.02,0,g);
+  if(hs==1)mesh(new THREE.SphereGeometry(0.12,10,8),hm,0,1.27,-0.05,g);
+  if(hs==2)mesh(new THREE.SphereGeometry(0.13,10,8),hm,0,0.92,-0.24,g);
+  if(hs==3)mesh(B(0.44,0.42,0.14),hm,0,0.84,-0.17,g);
+  addProp(g,p,m);
+  const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=n;$('#labels').append(lab);
+  const a={id,n,r,l,ch,f,col:color,sch,sasha,q:sasha?'sasha':LOC[l].q,g,lab,bub:lab.querySelector('.bub'),path:[],mode:'stay',shown:!sasha,talk:[],say:'',bt:0,lane:rnd(-0.3,0.3),phase:rnd(0,6),busy:0,arrive:null};
+  a.nm=lab.querySelector('.nm');g.traverse(o=>o.userData.agent=a);g.visible=a.shown;A[id]=a;agents.push(a);
+});
+// home spots: residents of a place stand in a row in front of it
+const SPOT={};
+for(const L of Object.values(LOC)){const ids=agents.filter(a=>a.l==L.k);const per=Math.max(1,Math.floor((L.w-0.6)/1.05));
+  ids.forEach((a,i)=>{const row=i/per|0,col=i%per,inRow=Math.min(per,ids.length-row*per);
+    const open=['taxi','sunday','billboard'].includes(L.t),fz=L.k=='pharmacy'?L.z+2.6:open?L.z+2.9:L.z+3.05;
+    SPOT[a.id]=new THREE.Vector3(L.x+(col-(inRow-1)/2)*1.05,0.27,fz-row*0.95)})}
+const homeSpot=a=>SPOT[a.id].clone();
+for(const a of agents)a.g.position.copy(homeSpot(a));
 
-/* ---------- time ---------- */
-let mins=6*60+15,speed=6,sel=null,follow=false;
-const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-const entry=a=>{const h=(mins%1440)/60;let e=a.plan[0];for(const p of a.plan)if(p[0]<=h)e=p;return e};
-function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${hhmm(mins)}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>14)$('#feed').lastChild.remove()}
-function remember(a,s){a.mem.unshift({t:hhmm(mins),s});a.mem.length=Math.min(a.mem.length,10)}
-
-/* ---------- paths ---------- */
-const roads=[];for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(isRoad(x,z))roads.push([x,z]);
-const near=v=>{let b,bd=1e9;for(const r of roads){const d=(W(r[0])-v.x)**2+(W(r[1])-v.z)**2;if(d<bd){bd=d;b=r}}return b};
+/* ---------- walking ---------- */
+const roads=[];for(let x=0;x<NX;x++)for(let z=0;z<NZ;z++)if(isRoad(x,z))roads.push([x,z]);
+const near=v=>{let b,bd=1e9;for(const r of roads){const d=(Wx(r[0])-v.x)**2+(Wz(r[1])-v.z)**2;if(d<bd){bd=d;b=r}}return b};
 function bfs(a,b){const K=c=>c[0]+','+c[1],prev=new Map([[K(a),null]]),q=[a];
   while(q.length){const c=q.shift();if(c[0]==b[0]&&c[1]==b[1])break;
     for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+dx,c[1]+dz];if(isRoad(...n)&&!prev.has(K(n))){prev.set(K(n),c);q.push(n)}}}
   const out=[];let c=b;while(c){out.unshift(c);c=prev.get(K(c))}return out}
-function goTo(a,e){
-  a.goal=e[1];a.act=e[2];a.th=e[3];
-  const dst=spot(e[1]);
-  if(a.at==e[1]&&a.mode!='walk'){a.mode='stay';return}
+function walk(a,dst){return new Promise(res=>{
   const cells=bfs(near(a.g.position),near(dst));
-  a.path=cells.map(c=>new THREE.Vector3(W(c[0])+a.lane,0,W(c[1])+a.lane));a.path.push(dst);
-  a.mode='walk';
-}
-const SPEED=1;
+  a.path=cells.map(c=>new THREE.Vector3(Wx(c[0])+a.lane,c[0]==RC?0.16:0.06,Wz(c[1])+a.lane));a.path.push(dst.clone());a.mode='walk';a.arrive=res})}
+const walkTo=(a,locKey)=>{const L=LOC[locKey];return walk(a,new THREE.Vector3(L.x+rnd(-0.8,0.8),0.27,L.z+(L.k=='pharmacy'?2.2:2.5)))};
+const walkHome=a=>walk(a,homeSpot(a));
 
-/* ---------- talk ---------- */
-const TOPICS=[
- (a,b)=>[`${b.name}, чем ты сейчас занята?`,`${cap(b.act)}. А ты?`],
- (a,b)=>[`Нам точно нужна ещё одна встреча сегодня?`,`Если без повестки — точно нет.`],
- (a,b)=>[`Утренняя пробежка была отличной, правда?`,b.name=='Sporty Sasha'?'Это всё я, не благодари.':'Ноги до сих пор помнят.'],
- (a,b)=>[`Я переписала бэклог, глянешь?`,`Только после кофе.`],
- (a,b)=>[`${tod()}, правда?`,`Да, хороший день, чтобы всё успеть.`],
- (a,b)=>[`Может, на выходных выберемся на концерт?`,`Только если закроем спринт.`],
- (a,b)=>[`Я прочитала классную статью про продуктовые метрики.`,`Расскажи вечером на синке.`],
- (a,b)=>[`Мы же одна и та же Sasha, почему мы спорим?`,`Потому что все хотим для неё лучшего.`]
-];
-const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
-const tod=()=>{const h=mins%1440/60;return h<11?'Чудесное утро':h<17?'Тёплый денёк':h<21?'Красивый вечер':'Тихая ночь'};
-function startChat(a,b){
-  for(const x of [a,b]){x.mode='chat';x.chat=14;x.cool[(x==a?b:a).name]=mins+150}
-  a.first=true;b.first=false;
-  const scripted=()=>{const [l1,l2]=TOPICS[Math.random()*TOPICS.length|0](a,b);say(a,b,l1,l2)};
-  if(aiReady()&&aiBusy<2){a.chat=b.chat=1e9;a.line='…';b.line='';aiChat(a,b).then(r=>say(a,b,r.a,r.b,r.memA,r.memB)).catch(scripted)}
-  else scripted();
-}
-function say(a,b,l1,l2,mA,mB){
-  l1=String(l1).slice(0,220);l2=String(l2).slice(0,220);
-  a.line=l1;b.line=l2;a.chat=b.chat=14;
-  remember(a,`Разговор с ${b.name}: «${l2}»`+(mA?` — ${String(mA).slice(0,100)}`:''));
-  remember(b,`Разговор с ${a.name}: «${l1}»`+(mB?` — ${String(mB).slice(0,100)}`:''));
-  feed(`<b>${esc(a.name)}</b>: «${esc(l1)}» <b>${esc(b.name)}</b>: «${esc(l2)}»`);
+/* ---------- Dubai time & which Sasha is on ---------- */
+function dubaiNow(){const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dubai',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;
+  return [['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),+p.hour%24,+p.minute]}
+let mins=0,speed='live',live=true,sel=null,selLoc=null,follow=false,curSasha=null;
+const setTime=(d,h,m)=>{mins=d*1440+h*60+m};
+const wd=()=>Math.floor(mins/1440)%7,hod=()=>(mins%1440)/60;
+const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const stamp=()=>`${DAYS[wd()]} ${hhmm(mins)}`;
+function activeSasha(){const d=wd(),h=hod(),wk=d>=1&&d<=5;
+  if(d==0&&h>=8&&h<22)return'sasha_sun';
+  if(wk&&h>=9&&h<18)return'sasha_lead';
+  if(wk&&h>=7&&h<9)return'sasha_aipm';
+  if((d==1||d==5)&&h>=18&&h<20)return'sasha_fit';
+  if((d==3&&h>=19&&h<22)||(d==6&&h>=13&&h<22))return'sasha_friend';
+  if(((d==2||d==4)&&h>=19&&h<22)||(d==6&&h>=10&&h<12))return'sasha_build';
+  return'sasha_home'}
+function show(a,v){a.shown=v;a.g.visible=v;if(!v)a.lab.style.display='none'}
+function switchSasha(id,instant){
+  const prev=curSasha?A[curSasha]:null,next=A[id];curSasha=id;
+  if(instant||!prev){for(const a of agents)if(a.sasha){show(a,a.id==id);a.path=[];a.mode='stay';a.g.position.copy(homeSpot(a))}return}
+  feed(`<b>${esc(next.n)}</b> выходит на смену: ${esc(LOC[next.l].n)}`);
+  const home=homeSpot(A.sasha_home);
+  const bringNext=()=>{show(next,true);if(next.id=='sasha_home'){next.g.position.copy(home);return}next.g.position.copy(home);walkHome(next)};
+  if(prev.id=='sasha_home'){show(prev,false);bringNext();return}
+  walk(prev,home).then(()=>{if(curSasha!=prev.id){show(prev,false);prev.g.position.copy(homeSpot(prev))}if(next.id=='sasha_home'&&curSasha==next.id)bringNext()});
+  if(next.id!='sasha_home')bringNext();
 }
 
-/* ---------- ai ---------- */
-let ai=null,aiOn=false,aiBusy=0,aiBlock=0,planned=-1;
-const aiBtn=$('#aiBtn');
-const aiReady=()=>!!ai&&aiOn&&Date.now()>aiBlock;
-const WORLD='Уютный городок под терракотовыми крышами в тропической зелени, рассветы нежно-розовые, как на Бали. Есть кафе «Каштан», офис с часовой башней, библиотека, спортзал, рынок, парк с фонтаном, пруд, сад и два сквера. Все жители — разные грани одного человека, Sasha: Product Owner в команде Cards & Lending мобильного банка в Дубае, бизнес-аналитик, спортсменка, организатор, путешественница и человек, который растёт к уровню Senior PM. Грани знают, что они — части одной Sasha, по-доброму спорят и договариваются, как ей лучше жить и работать. Говорят о себе в женском роде. Каждый вечер в 18:00 все собираются в офисе на синк.';
-const persona=a=>`${a.name}, ${a.role}. Время ${hhmm(mins)}, день ${Math.floor(mins/1440)+1}. Сейчас: ${a.mode=='walk'?'идёт в «'+LOC[a.goal].n+'»':a.act+' («'+(LOC[a.at]?.n||'')+'»)'}. Мысль: «${a.th||''}». Память, новое сверху: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`;
-async function ask(input,tier='quick',json=true){
-  aiBusy++;$('#aiState').hidden=false;
+/* ---------- feed / timers ---------- */
+function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${stamp()}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>30)$('#feed').lastChild.remove()}
+const timers=[];const wait=ms=>new Promise(r=>timers.push({left:ms/1000,r}));
+const running=()=>speed!==0;
+
+/* ---------- notes flying to the Tower ---------- */
+const notes=[];const noteGeo=B(0.4,0.03,0.3),noteMat=M(0xffffff);
+function flyNote(from,to){return new Promise(res=>{const m=mesh(noteGeo,noteMat,0,0,0);m.castShadow=true;
+  const a=from.g.position.clone().setY(2.6),b=to.g.position.clone().setY(2.6);notes.push({m,a,b,t:0,dur:1.4,res})})}
+
+/* ---------- scenes ---------- */
+let scene_=null,lastScene=-1e9,realT=0;const calendar=[];
+function say(a,text,dur=2.8){a.say=text;a.bt=dur;a.bub.textContent=text}
+async function play(sc,manual){
+  if(scene_){if(!manual)return;scene_.stop=true;await new Promise(r=>{const t=setInterval(()=>{if(!scene_){clearInterval(t);r()}},60)})}
+  if(manual&&activeSasha()!=sc.need){setTime(...sc.at);switchSasha(activeSasha(),true);feed(`Время перемотано: ${DAYS[sc.at[0]]} ${hhmm(sc.at[1]*60+sc.at[2])}`)}
+  scene_={sc,i:-1,who:new Set()};sc.played=true;feed(`Сценка: <b>${esc(sc.t)}</b>`);
+  for(const st of sc.s)for(const x of st)if(A[x])scene_.who.add(x);
+  renderScenes();renderScene();
+  const moved=new Set();
+  for(let i=0;i<sc.s.length;i++){if(scene_.stop)break;const st=sc.s[i];scene_.i=i;renderScene();
+    if(st[0]=='>'){await flyNote(A[st[1]],A[st[2]]);continue}
+    if(st[0]=='T'){const tim=A.tim;say(tim,`Готово. ${st[1]}.`);calendar.unshift({e:st[1],at:stamp(),sc:sc.t});renderCal();feed(`<b>Тим</b> записал: ${esc(st[1])}`);await wait(2800);continue}
+    const a=A[st[0]];
+    if(st[1][0]=='@'){moved.add(a);await walkTo(a,st[1].slice(1));continue}
+    say(a,st[1]);feed(`<b>${esc(a.n)}</b>: «${esc(st[1])}»`);await wait(Math.min(4200,1600+st[1].length*45));
+  }
+  scene_.i=sc.s.length;renderScene();
+  for(const a of moved)walkHome(a);
+  scene_=null;lastScene=realT;renderScenes();
+}
+function pickScene(){const act=activeSasha(),h=hod();if(h<7||h>=23)return null;
+  const ok=SC.filter(s=>s.need==act&&(!s.d||s.d.includes(wd())));if(!ok.length)return null;const fresh=ok.filter(s=>!s.played);return pick(fresh.length?fresh:ok)}
+
+/* ---------- AI ---------- */
+let ai=null,aiOn=false,aiBusy=0,aiBlock=0;
+const aiBtn=$('#aiBtn'),aiReady=()=>!!ai&&aiOn&&Date.now()>aiBlock;
+async function ask(input,tier='default',json=false){aiBusy++;$('#aiState').hidden=false;
   try{return json?await ai.json(input,{modelTier:tier,cache:false}):(await ai(input,{modelTier:tier,cache:false})).text}
-  catch(e){
-    if(e&&e.code=='rate_limited'){aiBlock=Date.now()+60000;feed('ИИ просит передышку, минуту жители говорят по заготовкам')}
-    if(e&&e.code=='not_granted'){aiOn=false;aiBtn.setAttribute('aria-pressed',false);aiBtn.textContent='Включить ИИ';feed('Доступ к ИИ не разрешён')}
-    throw e}
-  finally{aiBusy--;$('#aiState').hidden=!aiBusy}
-}
-async function aiChat(a,b){
-  const r=await ask(`${WORLD}
-Два жителя встретились${LOC[a.at]&&a.mode!='walk'?': «'+LOC[a.at].n+'»':' на улице'}.
-A: ${persona(a)}
-B: ${persona(b)}
-Напиши короткий живой обмен репликами по-русски: A говорит одну фразу, B отвечает. Каждая реплика до 18 слов, в характере, с опорой на память, занятия и время суток; без шаблонных приветствий, можно продолжать прошлые темы.
-Верни только JSON: {"a":"реплика A","b":"реплика B","memA":"что A запомнит, до 12 слов","memB":"что B запомнит, до 12 слов"}`);
-  if(!r||typeof r.a!='string'||typeof r.b!='string')throw new Error('bad');
-  return r;
-}
-async function replan(a){
-  const locs=Object.entries(LOC).map(([k,L])=>`${k} — ${L.n}`).join('; ');
-  const r=await ask(`${WORLD}
-Составь распорядок на день для жителя. ${persona(a)}
-Его дом: ${a.home}. Места (ключ — название): ${locs}.
-Верни только JSON: {"plan":[{"h":0,"loc":"ключ места","act":"что делает, 2–4 слова, глагол в 3-м лице","th":"мысль от первого лица, до 10 слов"}]}
-6–9 пунктов, h — целые часы по возрастанию от 0 до 23; первый и последний пункт — у себя дома, спит. Опирайся на профессию, характер и память, иногда пробуй что-то новое; в 18 часов можно прийти на собрание в hall.`,'default');
-  const p=(r&&Array.isArray(r.plan)?r.plan:[]).filter(x=>x&&LOC[x.loc]&&Number.isInteger(x.h)&&x.h>=0&&x.h<24)
-    .map(x=>[x.h,x.loc,String(x.act||'занят(а) делами').slice(0,40),String(x.th||'').slice(0,100)]).sort((x,y)=>x[0]-y[0]);
-  if(p.length<3)throw new Error('bad plan');
-  if(p[0][0]!==0)p.unshift([0,a.home,'спит','Сладкий сон.']);
-  a.plan=p.filter((x,i)=>!i||x[0]!=p[i-1][0]);
-  remember(a,'Составил(а) новый план на день');feed(`<b>${esc(a.name)}</b> составил(а) новый план на день`);
-}
-async function replanAll(){
-  const d=Math.floor(mins/1440);if(planned==d)return;planned=d;
-  for(const a of [...agents]){if(!aiReady())break;try{await replan(a)}catch(e){}}
-}
-aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';
-  feed(aiOn?'Жители начали думать сами':'Жители вернулись к расписанию');renderTalk();if(aiOn)replanAll()};
+  catch(e){if(e&&e.code=='rate_limited'){aiBlock=Date.now()+60000;feed('ИИ просит минутку передышки')}
+    if(e&&e.code=='not_granted'){aiOn=false;aiBtn.setAttribute('aria-pressed',false);aiBtn.textContent='Включить ИИ';feed('Доступ к ИИ не разрешён')}throw e}
+  finally{aiBusy--;$('#aiState').hidden=!aiBusy;renderTalk()}}
+aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';renderTalk();$('#aiScene').hidden=!aiOn};
 try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x){ai=x;aiBtn.hidden=false;renderTalk()}}).catch(()=>{})}catch(e){}
+const nowText=()=>`${DAYF[wd()]}, ${hhmm(mins)} по Дубаю`;
+function persona(a){return a.sasha
+  ?`Ты — ${a.n}, одна из ролей самой Саши (${a.r}). Твоё место: ${LOC[a.l].n}. Когда ты на смене: ${a.sch}. Характер: ${a.ch} Твоя фраза: «${a.f}».`
+  :`Ты — ${a.n}, житель городка агентов Саши. Роль: ${a.r}. Место: ${LOC[a.l].n} (${QN[a.q]}). Характер: ${a.ch} Твоя фирменная фраза: «${a.f}».`}
+$('#tForm').onsubmit=async e=>{e.preventDefault();const a=sel,q=$('#tIn').value.trim();if(!a||!q||a.busy||!aiReady())return;
+  $('#tIn').value='';a.talk.push({role:'user',content:q});a.busy=1;renderTalk();
+  const msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
+  msgs[0].content=`${persona(a)}
+Правила города: ${RULES}
+Сейчас ${nowText()}. С тобой говорит сама Саша. Отвечай по-русски, 1–3 коротких предложения, тепло и по делу, в своём характере. ${a.id=='tim'?'Если просят записать — запиши и ответь «Готово» с временем.':'Если нужно время, визит, тренировка или поездка — не записывай сам, скажи, что передаёшь Тиму.'} Не говори, что ты ИИ.
 
-/* ---------- talk to a resident ---------- */
-let talking=false;
-function renderTalk(){
-  const t=$('#talk');if(!sel){t.hidden=true;return}t.hidden=false;
-  $('#tName').textContent=sel.name;
-  $('#tLog').innerHTML=sel.talk.map(m=>(m.role=='user'?`<p class="u">${esc(m.content)}</p>`:`<p class="c"><b>${esc(sel.name)}</b>${esc(m.content)}</p>`)).join('')+(talking?'<p class="c mute">…</p>':'');
-  const ok=aiReady();$('#tIn').disabled=!ok;$('#tForm button').disabled=!ok||talking;$('#tPlan').disabled=!ok;
-  $('#tNote').textContent=!ai?'ИИ работает на опубликованной странице в Claude.':!aiOn?'Включи ИИ вверху, чтобы жители отвечали сами.':'';
-}
-$('#tForm').onsubmit=async e=>{
-  e.preventDefault();const a=sel,q=$('#tIn').value.trim();if(!a||!q||talking||!aiReady())return;
-  $('#tIn').value='';a.talk.push({role:'user',content:q});talking=true;renderTalk();
-  let msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
-  msgs[0].content=`Ты — одна из граней Sasha. ${persona(a)}
-Мир: ${WORLD}
-С тобой говорит сама Sasha, настоящая, которая придумала этот городок. Отвечай ей от первого лица, тепло и по делу, по-русски, коротко (1–3 предложения), в своём характере, опираясь на память и занятия. Не говори, что ты ИИ.
-
-Sasha: ${msgs[0].content}`;
-  try{const r=String(await ask(msgs,'default',false)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});a.say=r;a.sayUntil=performance.now()+8000;remember(a,`Sasha спросила: «${q.slice(0,80)}»`)}
+Саша: ${msgs[0].content}`;
+  try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7)}
   catch(err){a.talk.pop();$('#tIn').value=q}
-  talking=false;if(sel==a)renderTalk();
-};
-$('#tPlan').onclick=async()=>{if(!sel||!aiReady())return;const a=sel;$('#tPlan').disabled=true;try{await replan(a)}catch(e){$('#tNote').textContent='Не получилось составить план, попробуй ещё раз.'}renderWho();renderTalk()};
+  a.busy=0;renderTalk()};
+$('#aiScene').onclick=async()=>{if(!aiReady())return;const b=$('#aiScene');b.disabled=true;
+  const act=activeSasha(),sunday=wd()==0;
+  const roster=agents.map(a=>`${a.id} — ${a.n}, ${a.r}, ${LOC[a.l].n}. Фраза: «${a.f}»`).join('\n');
+  try{const r=await ask(`${RULES}
+Сейчас ${nowText()}. На смене: ${A[act].n} (${act}).
+Жители (id — имя, роль, место, фраза):
+${roster}
+Придумай новую короткую сценку из 4–7 шагов с 2–5 жителями по правилам города. Если в сценке есть Саша — только ${act}. Личный запрос Саши идёт через mark, рабочий — через eva. Если нужно время, визит, тренировка или поездка — житель передаёт записку Тиму, и последний шаг — запись Тима. ${sunday?'Сегодня воскресенье: никто не работает, без рабочих тем и без записей в календарь.':''}
+Реплики до 14 слов, тепло и по делу.
+Верни только JSON: {"title":"...","steps":[{"who":"id","say":"реплика"},{"note":["id_от","id_кому"]},{"tim":"короткая запись в календарь"}]}`,'default',true);
+    const ids=new Set(agents.map(a=>a.id)),work=new Set(agents.filter(a=>a.q=='work'||a.q=='career'||a.id=='sasha_lead').map(a=>a.id));
+    let s=[];for(const x of(r&&r.steps)||[]){
+      if(x.who&&ids.has(x.who)&&typeof x.say=='string'&&!(x.who.startsWith('sasha')&&x.who!=act))s.push([x.who,x.say.slice(0,160)]);
+      else if(Array.isArray(x.note)&&ids.has(x.note[0])&&ids.has(x.note[1]))s.push(['>',x.note[0],x.note[1]]);
+      else if(typeof x.tim=='string')s.push(['T',x.tim.slice(0,80)])}
+    if(sunday)s=s.filter(x=>x[0]!='T'&&!(x[0]=='>'&&x[2]=='tim')&&!work.has(x[0]));
+    const ti=s.findIndex(x=>x[0]=='T'),tims=s.filter(x=>x[0]=='T');
+    const last=ti<0?null:[...s.slice(0,ti)].reverse().find(x=>A[x[0]]&&x[0]!='tim');s=s.filter(x=>x[0]!='T');
+    if(tims.length){if(!s.some(x=>x[0]=='>'&&x[2]=='tim'))s.push(['>',last?last[0]:'mark','tim']);s.push(tims[0])}
+    if(s.length<2)throw new Error('empty');
+    const sc={t:String(r.title||'Новая сценка').slice(0,60)+' · ИИ',need:act,at:[wd(),Math.floor(hod()),0],s,ai:1};SC.push(sc);renderScenes();play(sc,true)}
+  catch(e){feed('Не получилось придумать сценку, попробуй ещё раз')}
+  b.disabled=false};
 
-/* ---------- ui ---------- */
-let lastL='',lastW='';
-function renderList(){
-  const h=agents.map((a,i)=>`<button class="row" data-i="${i}" aria-current="${a==sel}"><span class="dot" style="background:${esc(a.col)}"></span><span><b>${esc(a.name)} <small>· ${esc(a.role)}</small></b><small>${esc(status(a))}</small></span></button>`)
-  .join('');if(h!=lastL){lastL=h;$('#list').innerHTML=h}
-}
-const status=a=>a.mode=='walk'?`идёт: ${LOC[a.goal].n}`:a.mode=='chat'?`болтает · ${LOC[a.at]?.n||''}`:`${a.act} · ${LOC[a.at].n}`;
-function renderWho(){
-  if(!sel)return;const e=entry(sel);
-  const h=`<h3>${esc(sel.name)}</h3><div class="mute">${esc(sel.role)}</div>
-  <p><b>Сейчас:</b> ${esc(status(sel))}</p><p class="th">«${esc(sel.mode=='chat'?sel.line:sel.th)}»</p>
-  <div class="tools"><button id="fol" aria-pressed="${follow}">${follow?'Не следить':'Следить камерой'}</button></div>
-  <h2 style="margin-top:12px">План на день</h2><ol>${sel.plan.map(p=>`<li class="${p==e?'now':''}">${String(p[0]).padStart(2,'0')}:00 — ${esc(p[2])}, ${esc(LOC[p[1]].n)}</li>`).join('')}</ol>
-  <h2 style="margin-top:12px">Память</h2><ul>${sel.mem.length?sel.mem.map(m=>`<li><span class="mute">${m.t}</span> ${esc(m.s)}</li>`).join(''):'<li class="mute">Пока пусто</li>'}</ul>`;
-  if(h!=lastW){lastW=h;$('#who').innerHTML=h}
-}
-function select(a){sel=a;ring.visible=!!a;renderWho();renderList();renderTalk()}
-$('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(agents[b.dataset.i])};
-$('#who').onclick=e=>{if(e.target.id=='fol'){follow=!follow;renderWho()}};
-$('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
-$('#add').onsubmit=e=>{e.preventDefault();
-  const houses=LAYOUT.filter(k=>LOC[k].t=='house'),home=houses[Math.random()*houses.length|0];
-  const pick=a=>a[Math.random()*a.length|0],work=pick(['library','workshop','market','garden','hall','cafe']),fun=pick(['park','pond','market','forest']);
-  const a=addAgent({name:$('#nName').value.trim(),role:$('#nRole').value.trim(),col:$('#nCol').value,home,plan:[[0,home,'спит','Новое место, новые сны.'],[7,'cafe','завтракает','Надо со всеми познакомиться.'],[9,work,'работает','Осваиваюсь на новом месте.'],[13,'cafe','обедает','Здесь вкусно.'],[14,work,'работает','Кажется, у меня получается.'],[18,fun,'отдыхает','Хороший городок.'],[21,home,'спит','Завтра будет лучше.']]});
-  a.at=entry(a)[1];a.g.position.copy(spot(a.at));
-  feed(`В городок переехал(а) <b>${esc(a.name)}</b>`);e.target.reset();select(a);
-};
-const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down;
+/* ---------- UI ---------- */
+function renderTalk(){const t=$('#talk');if(!sel){t.hidden=true;return}t.hidden=false;$('#tName').textContent=sel.n;
+  $('#tLog').innerHTML=sel.talk.map(m=>m.role=='user'?`<p class="u">${esc(m.content)}</p>`:`<p class="c"><b>${esc(sel.n)}</b>${esc(m.content)}</p>`).join('')+(sel.busy?'<p class="c mute">…</p>':'');
+  const ok=aiReady();$('#tIn').disabled=!ok;$('#tForm button').disabled=!ok||!!sel.busy;
+  $('#tNote').textContent=!ai?'Разговор с ИИ работает в опубликованной странице в Claude.':!aiOn?'Включи ИИ вверху, чтобы жители отвечали.':''}
+const dot=a=>`<span class="dot" style="background:${esc(a.col)}"></span>`;
+function stateOf(a){if(a.sasha&&!a.shown)return`не на смене · ${a.sch}`;if(scene_&&scene_.who.has(a.id))return'в сценке';if(a.mode=='walk')return'идёт';return LOC[a.l].n}
+let lastSelH='';const setSel=h=>{if(h!=lastSelH){lastSelH=h;$('#sel').innerHTML=h}};
+function renderSel(){
+  if(sel){const a=sel;setSel(`<h3>${esc(a.n)}</h3><div class="mute">${esc(a.r)}</div>
+    <p class="who-ph">«${esc(a.f)}»</p><p class="kv">${esc(a.ch)}</p>
+    <p class="kv"><b>Живёт:</b> <button class="linkb" data-loc="${a.l}">${esc(LOC[a.l].n)}</button> · ${esc(QN[a.q])}</p>
+    ${a.sasha?`<p class="kv"><b>На смене:</b> ${esc(a.sch)}</p>`:''}<p class="kv"><b>Сейчас:</b> ${esc(stateOf(a))}</p>
+    <div class="tools"><button id="fol" aria-pressed="${follow}">${follow?'Не следить':'Следить камерой'}</button></div>`);return}
+  if(selLoc){const L=LOC[selLoc],ids=agents.filter(a=>a.l==L.k);
+    setSel(`<h3>${esc(L.n)}</h3><div class="mute">${esc(QN[L.q])}</div>${ids.length?ids.map(a=>`<button class="res" data-id="${a.id}">${dot(a)}<span><b>${esc(a.n)}</b> <small class="mute">· ${esc(a.r)}</small><span class="ph">«${esc(a.f)}»</span></span></button>`).join(''):'<p class="mute">Здесь никто не живёт, но тут приятно гулять.</p>'}`);return}
+  setSel('<p class="mute">Нажми на жителя или на дом, чтобы увидеть, кто там живёт.</p>')}
+$('#sel').onclick=e=>{const b=e.target.closest('[data-id],[data-loc],#fol');if(!b)return;
+  if(b.id=='fol'){follow=!follow;renderSel();return}if(b.dataset.id)return select(A[b.dataset.id]);selectLoc(b.dataset.loc)};
+function select(a){sel=a;selLoc=null;ring.visible=!!a;renderSel();renderTalk();renderList()}
+function selectLoc(k){selLoc=k;sel=null;follow=false;ring.visible=false;renderSel();renderTalk();renderList()}
+function renderList(){const groups={};for(const a of agents)(groups[a.q]=groups[a.q]||[]).push(a);
+  $('#list').innerHTML=Object.keys(QN).map(q=>`<details class="q" ${q=='sasha'?'open':''}><summary>${esc(QN[q])} <span class="mute">${groups[q].length}</span></summary>${groups[q].map(a=>`<button class="row" data-id="${a.id}" aria-current="${a==sel}">${dot(a)}<span><b>${esc(a.n)}</b><small>${esc(a.r)}</small></span></button>`).join('')}</details>`).join('')}
+$('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(A[b.dataset.id])};
+function renderScenes(){$('#scenes').innerHTML=SC.map((s,i)=>`<button class="scb" data-i="${i}"><span>${esc(s.t)}<small>${DAYS[s.at[0]]} ${hhmm(s.at[1]*60+s.at[2])} · ${esc(A[s.need].n)}</small></span><i>${s.played?'✓':'▶'}</i></button>`).join('')}
+$('#scenes').onclick=e=>{const b=e.target.closest('.scb');if(b)play(SC[b.dataset.i],true)};
+function renderScene(){const el=$('#scene');if(!scene_){el.innerHTML='';return}const{sc,i}=scene_;
+  el.innerHTML=`<h3>${esc(sc.t)}</h3><ol>${sc.s.map((st,j)=>{const c=j<i?'done':j==i?'cur':'';
+    const txt=st[0]=='>'?`${esc(A[st[1]].n)} → записка → ${esc(A[st[2]].n)}`:st[0]=='T'?`<b>Тим</b>: Готово. ${esc(st[1])}`:st[1][0]=='@'?`${esc(A[st[0]].n)} идёт: ${esc(LOC[st[1].slice(1)].n)}`:`<b>${esc(A[st[0]].n)}</b>: ${esc(st[1])}`;
+    return`<li class="${c}">${txt}</li>`}).join('')}</ol>`}
+function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>Записал Тим · ${esc(c.at)} · ${esc(c.sc)}</small></li>`).join(''):'<li class="mute">Пока пусто. Записи ставит только Тим.</li>'}
+function renderNow(){const a=A[curSasha];$('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю. На смене: ${a.n} · ${LOC[a.l].n}.`;
+  $('#clock').textContent=`${DAYS[wd()]}, ${hhmm(mins)} · Дубай`}
+$('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.s;speed=v=='live'?'live':+v;
+  if(v=='live'){const[d,h,m]=dubaiNow();setTime(d,h,m);switchSasha(activeSasha(),true)}
+  for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
+$('#jump').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;
+  if(v=='now'){const[d,h,m]=dubaiNow();setTime(d,h,m)}else setTime(...v.split(',').map(Number));
+  if(speed=='live'){speed=5;for(const x of $('#speed').children)x.setAttribute('aria-pressed',x.dataset.s=='5')}
+  switchSasha(activeSasha(),true);feed(`Время: ${stamp()}`);renderNow()};
+const ring=mesh(new THREE.TorusGeometry(0.55,0.07,6,24),M(0xc96442),0,0.32,0);ring.rotation.x=Math.PI/2;ring.visible=false;ring.castShadow=false;
+
+/* picking & hover */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down,lastMove=0;
+const setPtr=e=>{const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera)};
 renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
-  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(agents.map(a=>a.g),true)[0];if(hit)select(hit.object.userData.agent)});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;setPtr(e);
+  const ah=ray.intersectObjects(agents.filter(a=>a.shown).map(a=>a.g),true)[0];if(ah)return select(ah.object.userData.agent);
+  const lh=ray.intersectObjects(hit)[0];if(lh)selectLoc(lh.object.userData.loc)});
+renderer.domElement.addEventListener('pointermove',e=>{const n=performance.now();if(n-lastMove<70||e.buttons)return;lastMove=n;setPtr(e);
+  const lh=ray.intersectObjects(hit)[0],tip=$('#tip');if(!lh){tip.hidden=true;renderer.domElement.style.cursor='';return}
+  const L=LOC[lh.object.userData.loc],c=agents.filter(a=>a.l==L.k).length,r=stage.getBoundingClientRect();
+  tip.innerHTML=`<b>${esc(L.n)}</b>${c?`${c} ${c==1?'житель':c<5?'жителя':'жителей'} · нажми`:esc(QN[L.q])}`;tip.hidden=false;
+  tip.style.left=Math.min(e.clientX-r.left+14,r.width-250)+'px';tip.style.top=(e.clientY-r.top+14)+'px';renderer.domElement.style.cursor='pointer'});
+renderer.domElement.addEventListener('pointerleave',()=>$('#tip').hidden=true);
+
+/* district labels */
+const DL=[['Личный квартал',Wx(10),Wz(10)],['Клиника',BX(0),BZ(1)-4.6],['Спортзал',BX(0),BZ(0)-4.6],['Салон',BX(1)-2,BZ(0)-4.6],['Отдых и быт',BX(2.5),BZ(3)+4.6],
+ ['Рабочий квартал',Wx(27.5),Wz(5)],['Карьера · AI PM',BX(4.5),BZ(3)+4.6],['Река',(rL+rR)/2,Wz(12.5),'river']].map(([t,x,z,c])=>{const d=document.createElement('div');d.className='dl'+(c?' '+c:'');d.textContent=t;$('#labels').append(d);return{d,p:new THREE.Vector3(x,c?0.6:6.5,z)}});
 
 /* ---------- sky ---------- */
 const SKY=[[0,'#151a3c','#2a2a52'],[4.5,'#1f2550','#4a3d6e'],[5.5,'#5a64a8','#e79bb0'],[6.3,'#93a9e0','#ffb8a6'],[7.2,'#b3cdef','#ffd3a8'],[9,'#bfe0f4','#fdebd6'],[13,'#acd8f2','#eef6f0'],[17,'#b9d4ef','#fde3cc'],[18.7,'#7c7cbc','#f4adaa'],[20.2,'#2e3263','#5d4a7a'],[24,'#151a3c','#2a2a52']].map(([h,a,b])=>[h,new THREE.Color(a),new THREE.Color(b)]);
 const skyT=new THREE.Color(),skyB=new THREE.Color(),cGold=new THREE.Color(0xffb070),cNoon=new THREE.Color(0xfff6ea),cWhite=new THREE.Color(0xffffff);let lastSky='';
-function lighting(){
-  const h=(mins%1440)/60;let i=0;while(SKY[i+1][0]<=h)i++;const A=SKY[i],B=SKY[i+1],k=(h-A[0])/(B[0]-A[0]);
-  skyT.copy(A[1]).lerp(B[1],k);skyB.copy(A[2]).lerp(B[2],k);
+function lighting(){const h=hod();let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i],Q=SKY[i+1],k=(h-P[0])/(Q[0]-P[0]);
+  skyT.copy(P[1]).lerp(Q[1],k);skyB.copy(P[2]).lerp(Q[2],k);
   const css=`linear-gradient(180deg,#${skyT.getHexString()} 0%,#${skyB.getHexString()} 78%)`;if(css!=lastSky){lastSky=css;stage.style.background=css}
   scene.fog.color.copy(skyB);
   const t=h/24,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.4+0.6,0,1),low=THREE.MathUtils.clamp(1-el*2.4,0,1);
-  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*45,Math.max(5,Math.sin(ang)*42),-14);
+  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*55,Math.max(5,Math.sin(ang)*50),-16);
   sun.color.copy(cNoon).lerp(cGold,low*0.9);sun.intensity=0.08+day*0.8+low*day*0.15;
   hemi.color.copy(skyT).lerp(cWhite,0.45).lerp(skyB,low*0.35);hemi.intensity=0.28+day*0.4;
-  const night=1-day;winMat.emissiveIntensity=night*1.2;bulbMat.color.setRGB(0.4+night*0.6,0.4+night*0.45,0.4+night*0.1);
-}
+  const night=1-day;winMat.emissiveIntensity=night*1.2;bulbMat.color.setRGB(0.4+night*0.6,0.4+night*0.45,0.4+night*0.1)}
 
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
-PEOPLE.forEach(p=>{const a=addAgent(p);a.at=entry(a)[1];a.g.position.copy(spot(a.at))});
-feed('Городок просыпается');
-let last=performance.now(),uiT=0,lastHour=-1;const v=new THREE.Vector3();
+{const[d,h,m]=dubaiNow();setTime(d,h,m)}switchSasha(activeSasha(),true);
+renderList();renderScenes();renderCal();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
+let last=performance.now(),uiT=0,liveAcc=0;const v=new THREE.Vector3();
 function tick(now){
-  const dt=Math.min(0.05,(now-last)/1000);last=now;const dm=dt*speed;mins+=dm;
-  const hr=Math.floor(mins/60);if(hr!=lastHour){lastHour=hr;if(hr%24==18)feed('В офисе начинается вечерний синк всех Sasha');if(hr%24==0&&aiReady())replanAll()}
-  for(const a of agents){
-    const e=entry(a);if(e[1]!=a.goal&&a.mode!='chat')goTo(a,e);
-    if(a.mode!='chat')a.bub.textContent=a.sayUntil>now?a.say:'';
-    if(a.mode=='chat'){a.chat-=dm;a.bub.textContent=(a.first?a.chat>7:a.chat<=7)?a.line:'';if(a.chat<=0){a.mode=a.path.length?'walk':'stay';a.bub.textContent=''}}
-    else if(a.mode=='walk'){let step=dm*SPEED;
+  const dt=Math.min(0.05,(now-last)/1000);last=now;const on=running();
+  if(speed=='live'){liveAcc+=dt;if(liveAcc>5){liveAcc=0;const[d,h,m]=dubaiNow();setTime(d,h,m)}}else if(on)mins+=dt*speed;
+  if(on)realT+=dt;
+  const act=activeSasha();if(act!=curSasha)switchSasha(act,false);
+  if(scene_&&scene_.sc.need!=act&&!scene_.stop){scene_.stop=true;feed('Сценка прервана: смена закончилась')}
+  if(on){for(let i=timers.length-1;i>=0;i--){timers[i].left-=dt;if(timers[i].left<=0){timers[i].r();timers.splice(i,1)}}
+    for(let i=notes.length-1;i>=0;i--){const n=notes[i];n.t+=dt/n.dur;const k=Math.min(1,n.t);n.m.position.lerpVectors(n.a,n.b,k);n.m.position.y+=Math.sin(k*Math.PI)*4;n.m.rotation.y+=dt*6;
+      if(k>=1){scene.remove(n.m);n.res();notes.splice(i,1)}}}
+  const ws=on?(speed==30?9:5):0;
+  for(const a of agents){if(!a.shown)continue;
+    if(a.bt>0&&on){a.bt-=dt;if(a.bt<=0)a.bub.textContent=''}
+    if(a.mode=='walk'){let step=dt*ws;
       while(step>0&&a.path.length){const p=a.path[0],d=a.g.position.distanceTo(p);
         if(d<=step){a.g.position.copy(p);a.path.shift();step-=d}else{v.subVectors(p,a.g.position).normalize();a.g.position.addScaledVector(v,step);a.g.rotation.y=Math.atan2(v.x,v.z);step=0}}
-      if(!a.path.length){a.mode='stay';a.at=a.goal;remember(a,`Пришёл(ла): ${LOC[a.at].n}, ${a.act}`)}
-    }
-    a.phase+=dt*(a.mode=='walk'?12:2);a.g.children[0].position.y=0.35+(a.mode=='walk'?Math.abs(Math.sin(a.phase))*0.12:0);
-  }
-  if(speed>0)for(let i=0;i<agents.length;i++)for(let j=i+1;j<agents.length;j++){const a=agents[i],b=agents[j];
-    if(a.mode=='chat'||b.mode=='chat'||(a.cool[b.name]||0)>mins)continue;
-    if(a.g.position.distanceTo(b.g.position)<1.6&&Math.random()<1-Math.exp(-dm*0.15))startChat(a,b)}
-  if(sel){ring.position.set(sel.g.position.x,0.08,sel.g.position.z);
+      if(!a.path.length){a.mode='stay';a.g.rotation.y=0;const r=a.arrive;a.arrive=null;r&&r()}}
+    a.phase+=dt*(a.mode=='walk'?12:2);a.g.children[0].position.y=0.35+(a.mode=='walk'?Math.abs(Math.sin(a.phase))*0.12:Math.sin(a.phase)*0.01)}
+  if(on){moveCars(dt*(speed==30?2:1));
+    if($('#auto').checked&&!scene_&&realT-lastScene>9){const sc=pickScene();if(sc)play(sc);else lastScene=realT-4}}
+  if(radioLight)radioLight.material=Math.sin(now/300)>0?bulbMat:mats.red;
+  if(sel){ring.position.set(sel.g.position.x,0.32,sel.g.position.z);ring.visible=sel.shown;
     if(follow){v.copy(sel.g.position).sub(controls.target).multiplyScalar(0.08);controls.target.add(v);camera.position.add(v)}}
-  moveCars(speed?dt*Math.min(speed,8)/3:0);
   controls.update();lighting();renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight;
-  for(const a of agents){v.copy(a.g.position);v.y+=2.1;v.project(camera);
-    a.lab.style.display=v.z<1?'':'none';a.lab.style.left=(v.x+1)/2*w+'px';a.lab.style.top=(1-v.y)/2*h+'px'}
-  uiT+=dt;if(uiT>0.4){uiT=0;$('#clock').textContent=`День ${Math.floor(mins/1440)+1} · ${hhmm(mins)}`;renderList();renderWho()}
-  requestAnimationFrame(tick);
-}
+  for(const a of agents){if(!a.shown)continue;
+    const vis=a.bt>0||a==sel||(scene_&&scene_.who.has(a.id))||a.sasha||camera.position.distanceTo(a.g.position)<30||(selLoc&&a.l==selLoc);
+    v.copy(a.g.position);v.y+=2.1;v.project(camera);
+    a.lab.style.display=vis&&v.z<1?'':'none';
+    a.lab.style.left=(v.x+1)/2*w+'px';a.lab.style.top=(1-v.y)/2*h+'px'}
+  for(const L of DL){v.copy(L.p).project(camera);L.d.style.display=v.z<1?'':'none';L.d.style.left=(v.x+1)/2*w+'px';L.d.style.top=(1-v.y)/2*h+'px'}
+  uiT+=dt;if(uiT>0.5){uiT=0;renderNow();if(sel)renderSel()}
+  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 }
 </script>
