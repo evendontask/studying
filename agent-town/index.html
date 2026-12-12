@@ -691,7 +691,7 @@ const DL=[['Личный квартал',Wx(10),Wz(10)],['Клиника',BX(0),
 /* ---------- sky ---------- */
 const SKY=[[0,'#151a3c','#2a2a52'],[4.5,'#1f2550','#4a3d6e'],[5.5,'#5a64a8','#e79bb0'],[6.3,'#93a9e0','#ffb8a6'],[7.2,'#b3cdef','#ffd3a8'],[9,'#bfe0f4','#fdebd6'],[13,'#acd8f2','#eef6f0'],[17,'#b9d4ef','#fde3cc'],[18.7,'#7c7cbc','#f4adaa'],[20.2,'#2e3263','#5d4a7a'],[24,'#151a3c','#2a2a52']].map(([h,a,b])=>[h,new THREE.Color(a),new THREE.Color(b)]);
 const skyT=new THREE.Color(),skyB=new THREE.Color(),cGold=new THREE.Color(0xffb070),cNoon=new THREE.Color(0xfff6ea),cWhite=new THREE.Color(0xffffff);let lastSky='';
-function lighting(){const h=hod();let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i],Q=SKY[i+1],k=(h-P[0])/(Q[0]-P[0]);
+function lighting(){const h=Math.min(16,Math.max(7.5,hod()));let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i],Q=SKY[i+1],k=(h-P[0])/(Q[0]-P[0]);
   skyT.copy(P[1]).lerp(Q[1],k);skyB.copy(P[2]).lerp(Q[2],k);
   const css=`linear-gradient(180deg,#${skyT.getHexString()} 0%,#${skyB.getHexString()} 78%)`;if(css!=lastSky){lastSky=css;stage.style.background=css}
   scene.fog.color.copy(skyB);
