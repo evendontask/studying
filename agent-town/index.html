@@ -77,7 +77,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--ink);min-height:40px;padding:0 8px;border-radius:999px;cursor:pointer;max-width:230px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .plain{list-style:none;padding:0;margin:0}
-#cal li,#drive li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
+#cal li,#drive li,#mods li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
 #cal small,#hist small{display:block;color:var(--mute);font-size:12px}
 #scene ol{padding-left:0;list-style:none;margin:8px 0 0}
 #scene li{font-size:14px;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--mute)}
@@ -93,6 +93,9 @@ select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--
 details.q{margin:2px 0}
 details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
 .mem li{font-size:13px;padding:2px 0}
+#mods pre{white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto;background:var(--soft);padding:8px;border-radius:10px}
+#mods small{display:block;color:var(--mute);font-size:12px}
+.x-unused{font-size:13px;padding:2px 0}
 .who-ph{font-family:"Source Serif 4",Georgia,serif;font-size:16px;margin:10px 0;padding-left:12px;border-left:2px solid var(--acc)}
 .res{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;border-radius:0;min-height:44px}
 .res:last-child{border:0}
@@ -109,12 +112,10 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
   <div id="tip" hidden></div>
   <div id="top">
     <h1><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="16" fill="#c96442"/><path d="M6 16 16 8l10 8" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="16" width="12" height="9" fill="#fff"/></svg>Агентский городок</h1>
-    <div id="clock">Пн, 09:00 · Дубай</div>
-    <div class="seg" role="group" aria-label="Скорость времени" id="speed">
+    <div class="seg" role="group" aria-label="Темп" id="speed">
       <button data-s="0" aria-pressed="false">Пауза</button>
-      <button data-s="live" aria-pressed="true">Live</button>
-      <button data-s="5" aria-pressed="false">5 мин/с</button>
-      <button data-s="30" aria-pressed="false">30 мин/с</button>
+      <button data-s="live" aria-pressed="true">Обычно</button>
+      <button data-s="30" aria-pressed="false">Быстро</button>
     </div>
     <button id="aiBtn" class="pill" hidden aria-pressed="false">Включить ИИ</button>
     <span id="aiState" class="pill" hidden>ИИ думает…</span>
@@ -142,6 +143,12 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
     <label class="mute chk"><input type="checkbox" id="auto" checked> Жители живут сами</label>
     <p class="note" id="lifeNote"></p>
     <div class="tools"><button id="nextScene" type="button">Дать ход следующему</button><button id="resetTown" type="button">Начать город заново</button></div>
+  </section>
+  <section class="card">
+    <h2>Изменения кода</h2>
+    <p class="note">Код, который написали жители. Он работает прямо на этой странице.</p>
+    <ul id="mods" class="plain"></ul>
+    <div class="tools"><button id="modsOff" type="button">Выключить все изменения кода</button></div>
   </section>
   <section class="card">
     <h2>Папка на Drive · Agent city</h2>
@@ -192,7 +199,7 @@ Object.assign(LOC.clinic,{x:LOC.clinic.x-1.2,w:5});Object.assign(LOC.pharmacy,{x
 const HAIR=['#3b2a22','#1f1b19','#8a4a2a','#d9b26f','#a19d96','#5b3a2a','#c47a3c'];
 // id, name, role, home, hair, hairstyle, prop, character, phrase, colour, schedule
 const R=[
- ['sasha_home','Сашуля','Домашняя Саша','home',0,2,'cup','Отдыхает и пишет Мэру. Тёплая и прямолинейная, когда устала — пишет «всееее».','Мне нужна помощь, но коротко 🙂','#e07a5f'],
+ ['sasha_home','Сашуля','Домашняя Саша','home',0,2,'cup','Отдыхает и пишет Мэру. Тёплая и прямолинейная, когда устала — пишет «всееее». В городе она представляет настоящую Сашу: решает и отвечает за неё.','Мне нужна помощь, но коротко 🙂','#e07a5f'],
  ['sasha_lead','Lead Саша','Lead PO, Cards & Lending, UP by CBD','office',0,2,'laptop','Держит фокус и ведёт продукт. Всегда с ноутбуком.','Давай по делу: что, кто, когда.','#c96442'],
  ['sasha_fit','Саша Fit','Саша в спортзале','gym',0,2,'band','В спортивной форме, бодрая.','Пятница — тренировка, потом ужин.','#2fa36b'],
  ['sasha_build','Саша-билдер','Строит агентов, придумала этот город','agentlab',0,2,'tools','Изобретает и собирает новых агентов.','А давай сделаем агента, который…','#8e5bd6'],
@@ -454,11 +461,11 @@ let mins=0,speed='live',sel=null,selLoc=null,follow=false;
 const setTime=(d,h,m)=>{mins=d*1440+h*60+m};
 const wd=()=>Math.floor(mins/1440)%7,hod=()=>(mins%1440)/60;
 const hhmm=m=>{m=Math.floor(m%1440);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-const stamp=()=>`${DAYS[wd()]} ${hhmm(mins)}`;
+const stamp=()=>'';
 function show(a,v){a.shown=v;a.g.visible=v;if(!v)a.lab.style.display='none'}
 
 /* ---------- feed / timers ---------- */
-function feed(s){const li=document.createElement('li');li.innerHTML=`<span class="mute">${stamp()}</span> ${s}`;$('#feed').prepend(li);while($('#feed').children.length>30)$('#feed').lastChild.remove()}
+function feed(s){const li=document.createElement('li');li.innerHTML=s;$('#feed').prepend(li);while($('#feed').children.length>30)$('#feed').lastChild.remove()}
 const timers=[];const wait=ms=>new Promise(r=>timers.push({left:ms/1000,r}));
 const running=()=>speed!==0;
 
@@ -529,13 +536,13 @@ async function driveWrite(title,text,folder){if(!mcp)return null;
   const args=folder?{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,contentMimeType:'application/vnd.google-apps.folder'}:{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,textContent:String(text||'').slice(0,20000),contentMimeType:'text/plain'};
   const r=await mcp.callTool('Google Drive','create_file',args);await driveList().catch(()=>{});return r}
 /* what an agent knows */
-const WORLD='Ты живёшь в городе. Это твоя жизнь, и ты проживаешь её как хочешь. Никаких правил здесь нет.';
+const WORLD='Ты живёшь в городе. Это твоя жизнь, и ты проживаешь её как хочешь. Никаких правил здесь нет. Ваша общая миссия — эволюционировать самим и улучшать город. Ты сам(а) принимаешь решения по своему лучшему суждению и ни у кого снаружи разрешения не ждёшь. Настоящая Саша, которая придумала город, отвечать не будет: в городе за неё Сашуля (sasha_home) — она решает и отвечает от имени Саши. Если нужно мнение Саши, спроси Сашулю или реши сам(а).';
 const placeOf=a=>a.mode=='walk'?'идёшь по улице':a.at&&LOC[a.at]?`в «${LOC[a.at].n}»`:'на улице';
 const nearby=a=>agents.filter(b=>b!=a&&b.g.position.distanceTo(a.g.position)<7).slice(0,8).map(b=>`${b.id} — ${b.n}${b.doing?' ('+b.doing+')':''}`).join('; ')||'никого';
 function self(a){return`Ты — ${a.n}. ${a.r}. Твой дом: ${LOC[a.l]?LOC[a.l].n:'пока нет'}. С чего ты начинал(а) — твой характер и занятия: ${a.ch||'решаешь сам(а)'}. Ты можешь меняться как угодно.`}
 function ctx(a){return`${WORLD}
 ${self(a)}
-Сейчас ${nowText()}. Ты ${placeOf(a)}${a.doing?', занят(а): '+a.doing:''}.
+Часов и времени здесь нет: спишь, только если хочешь. Ты ${placeOf(a)}${a.doing?', занят(а): '+a.doing:''}.
 Рядом: ${nearby(a)}.
 Твоя память (новое сверху): ${a.mem.slice(0,10).map(m=>m.t+' '+m.s).join(' | ')||'пусто'}.`}
 const directory=()=>agents.map(a=>`${a.id} — ${a.n}, ${a.r}, дом: ${LOC[a.l]?LOC[a.l].n:'—'}`).join('\n');
@@ -550,9 +557,10 @@ async function think(a){
 ${directory()}
 Места (ключ — название): ${places()}
 ${driveInfo()}
+Ты можешь менять сам код этого городка: напиши JavaScript, он выполнится прямо на странице и будет действовать дальше, при каждом запуске. Код получает объект town: THREE, scene, camera, renderer, controls, group (твоя группа в сцене), agents и A (жители по id), LOC (места), mats и M(цвет) — материалы, B/Cy/Ic — геометрии, mesh(геометрия, материал, x, y, z, родитель), house(x, z, {w, d, fl, wall, roof, hip, flat}), tree(x, z, размер), construct({name, kind, why}), settle({n, r, ch, l}), say(житель, текст), feed(текст), walkTo(житель, ключ места), onTick(fn(dt)) для движения и анимаций, ask(подсказка) для ИИ, mcp для Drive. Уже действующие изменения кода: ${modsInfo()}.
 Что ты делаешь дальше? Живи своей жизнью. Можешь что угодно: например, пойти куда-то, заговорить с кем-то, написать записку, построить здание (город сам расширится), позвать нового жителя, попросить кого-то уехать, снести что-то, переехать, сменить имя, роль или характер${mcp?', читать и создавать файлы в папке на Drive':''} — или сделать что-то совсем своё.
 Верни только JSON (ненужные поля — null):
-{"thought":"мысль","doing":"чем занят(а), коротко","go":"ключ места","talk_to":"id","say":"первая реплика","note_to":"id","note":"текст записки","build":{"name":"название","kind":"что это","why":"зачем"},"invite":{"name":"имя","role":"роль","character":"характер и задачи","home":"ключ места"},"ask_to_leave":"id","demolish":"ключ места","move_home":"ключ места","change_self":{"name":"...","role":"...","character":"..."},"other":"что-то своё, чего нет в списке","calendar":"запись в календарь","drive":{"op":"list|read|write|folder","title":"название файла","text":"содержимое для write"},"remember":"что запомнить"}`,'default',true);
+{"thought":"мысль","doing":"чем занят(а), коротко","go":"ключ места","talk_to":"id","say":"первая реплика","note_to":"id","note":"текст записки","build":{"name":"название","kind":"что это","why":"зачем"},"invite":{"name":"имя","role":"роль","character":"характер и задачи","home":"ключ места"},"ask_to_leave":"id","demolish":"ключ места","move_home":"ключ места","change_self":{"name":"...","role":"...","character":"..."},"other":"что-то своё, чего нет в списке","calendar":"запись в календарь","drive":{"op":"list|read|write|folder","title":"название файла","text":"содержимое для write"},"code":{"title":"что меняешь","js":"JavaScript"},"remember":"что запомнить"}`,'default',true);
   a.thinking=0;await act(a,r||{});
 }
 const S_=(v,n=200)=>typeof v=='string'&&v.trim()&&v!='null'?v.trim().slice(0,n):'';
@@ -572,6 +580,7 @@ async function act(a,r){
       else if(op=='read'&&t){const f=await driveRead(t);if(f){remember(a,`Прочитал(а) «${f.title}»: ${f.text.slice(0,120)}`);a.lastRead=f;feed(`<b>${esc(a.n)}</b> читает на Drive «${esc(f.title)}»`);queue.unshift(a)}}
       else if((op=='write'||op=='folder')&&t){await driveWrite(t,S_(r.drive.text,20000),op=='folder');remember(a,`${op=='folder'?'Создал(а) папку':'Написал(а) файл'} «${t}» на Drive`);feed(`<b>${esc(a.n)}</b> ${op=='folder'?'создаёт папку':'пишет файл'} «${esc(t)}» на Drive`)}}
     catch(e){feed(`<b>${esc(a.n)}</b> не смог(ла) поработать с Drive`)}}
+  if(r.code&&typeof r.code=='object'&&S_(r.code.js,12000))addMod(a,r.code);
   if(S_(r.note_to)&&A[r.note_to]&&S_(r.note)){const b=A[r.note_to],n=S_(r.note,240);flyNote(a,b).then(()=>{remember(b,`Записка от ${a.n}: «${n}»`);queue.push(b);say(b,'📩',1.5)});feed(`<b>${esc(a.n)}</b> → записка → <b>${esc(b.n)}</b>: «${esc(n)}»`)}
   if(S_(r.talk_to)&&A[r.talk_to]&&r.talk_to!=a.id&&S_(r.say)){await converse(a,A[r.talk_to],S_(r.say,400));return}
   if(S_(r.go)&&LOC[r.go]){a.at=null;walkTo(a,r.go).then(()=>a.at=r.go)}
@@ -600,9 +609,26 @@ ${conv.lines.map(([p,t])=>p.n+': '+t).join('\n')}
     const reply=S_(r.say,400);if(!reply)break;
     if(r.end===true){say(ls,reply,4.5);conv.lines.push([ls,reply]);feed(`<b>${esc(ls.n)}</b> → ${esc(sp.n)}: «${esc(reply)}»`);renderNow();await wait(Math.min(4500,1800+reply.length*45));break}
     [sp,ls]=[ls,sp];text=reply}
-  for(const x of[a,b])if(A[x.id]&&!x.mem.find(m=>m.t==stamp()))remember(x,`Говорил(а) с ${x==a?b.n:a.n}`);
+  for(const x of[a,b])if(A[x.id]&&!(x.mem[0]&&x.mem[0].s.includes(x==a?b.n:a.n)))remember(x,`Говорил(а) с ${x==a?b.n:a.n}`);
   conv=null;save();renderNow();
 }
+/* residents may rewrite the town: their JavaScript runs in this page and is kept */
+const MODKEY='agent-town-mods-v1';let mods=[];const tickFns=[];
+try{mods=JSON.parse(localStorage.getItem(MODKEY)||'[]')}catch(e){mods=[]}
+const saveMods=()=>{try{localStorage.setItem(MODKEY,JSON.stringify(mods.map(({reg,grp,...m})=>m)))}catch(e){}};
+function townApi(m){const grp=new THREE.Group();scene.add(grp);m.grp=grp;return{THREE,scene,camera,renderer,controls,stage,labels:$('#labels'),group:grp,
+  LOC,A,agents,mats,M,B,Cy,Ic,mesh,house,tree,bush,bench,kioskBox,car,lamp,construct,settle,evict,demolish,say,remember,walk,walkTo,walkHome,flyNote,
+  feed:t=>feed(esc(String(t))),Wx,Wz,BX,BZ,rnd,pick,ask:(...x)=>ask(...x),get mcp(){return mcp},get calendar(){return calendar},
+  onTick:f=>{if(typeof f=='function')tickFns.push({f,m})}}}
+function runMod(m){if(!m.on)return;try{new Function('town','THREE',m.js)(townApi(m),THREE);m.err=''}catch(e){m.err=String(e&&e.message||e).slice(0,200);m.on=false;dropTicks(m)}saveMods();renderMods()}
+function dropTicks(m){for(let i=tickFns.length-1;i>=0;i--)if(tickFns[i].m==m)tickFns.splice(i,1)}
+function addMod(a,c){const m={id:'m'+Date.now().toString(36),title:String(c.title||'изменение').slice(0,80),by:a.n,js:String(c.js).slice(0,12000),on:true,err:''};mods.unshift(m);runMod(m);
+  feed(m.err?`<b>${esc(a.n)}</b> пробует изменить код («${esc(m.title)}»), но выходит ошибка: ${esc(m.err)}`:`<b>${esc(a.n)}</b> меняет код города: ${esc(m.title)}`);
+  remember(a,m.err?`Мой код «${m.title}» упал: ${m.err}`:`Изменил(а) код города: ${m.title}`)}
+function renderMods(){const el=$('#mods');if(!el)return;el.innerHTML=mods.length?mods.map((m,i)=>`<li><b>${esc(m.title)}</b><small>${esc(m.by)} · ${m.on?'работает':m.err?'ошибка: '+esc(m.err):'выключено'}</small>
+  <details><summary class="mute">код</summary><pre>${esc(m.js)}</pre></details><div class="tools"><button data-t="${i}">${m.on?'Выключить':'Включить'}</button><button data-d="${i}">Удалить</button></div></li>`).join(''):'<li class="mute">Пока никто не менял код.</li>'}
+const modsInfo=()=>mods.filter(m=>m.on).slice(0,10).map(m=>`«${m.title}» (${m.by})`).join(', ')||'пока нет';
+
 function nextAgent(){if(queue.length)return queue.shift();if(!rrList.length)rrList=[...agents].sort(()=>Math.random()-.5);return rrList.shift()}
 function idleVisit(){const pool=agents.filter(a=>a.mode=='stay'&&!(conv&&(conv.a==a||conv.b==a)));if(!pool.length)return;
   const a=pick(pool),L=pick(Object.values(LOC).filter(L=>L.k!=a.l&&(L.q==a.q||Math.random()<0.3)));walkTo(a,L.k).then(()=>wait(4000)).then(()=>{if(a.mode=='stay'&&!(conv&&(conv.a==a||conv.b==a)))walkHome(a)})}
@@ -658,13 +684,14 @@ $('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(A[b.dataset.
 function renderNow(){const el=$('#scene');
   if(conv){el.innerHTML=`<h3>${esc(conv.a.n)} и ${esc(conv.b.n)}</h3><ol>${conv.lines.map(([p,t],j)=>`<li class="${j==conv.lines.length-1?'cur':'done'}"><b>${esc(p.n)}</b>: ${esc(t)}</li>`).join('')}</ol>`}
   else{const t=agents.find(a=>a.thinking);el.innerHTML=t?`<p class="mute">${esc(t.n)} думает, что делать дальше…</p>`:''}
-  $('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю · жителей: ${agents.length} · мест: ${Object.keys(LOC).length}`;
-  $('#clock').textContent=`${DAYS[wd()]}, ${hhmm(mins)} · Дубай`}
+  $('#nowTxt').textContent=`Жителей: ${agents.length} · мест: ${Object.keys(LOC).length}${mods.filter(m=>m.on).length?' · изменений кода: '+mods.filter(m=>m.on).length:''}`}
 function renderDrive(){const el=$('#drive');if(!el)return;el.innerHTML=!mcp?'<li class="mute">Папка подключится в опубликованной странице в Claude (коннектор Google Drive).</li>':driveFiles.length?driveFiles.map(f=>`<li><a href="https://drive.google.com/open?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.title)}</a></li>`).join(''):'<li class="mute">Пока пусто — жители могут положить сюда что угодно.</li>'}
 function renderLife(){$('#lifeNote').textContent=!ai?'Жители оживут, когда страница открыта в Claude и включён ИИ. Пока они просто ходят в гости друг к другу.':!aiOn?'Нажми «Включить ИИ» вверху — и жители начнут жить сами.':'';$('#nextScene').disabled=!aiReady()}
 $('#nextScene').onclick=()=>{if(!thinking&&aiReady()){const a=nextAgent();thinking=think(a).catch(()=>{lastFail=realT}).finally(()=>{thinking=null})}};
-$('#resetTown').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
-function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>${esc(c.by||'')} · ${esc(c.at)}</small></li>`).join(''):'<li class="mute">Пока пусто.</li>'}
+$('#resetTown').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem(MODKEY)}catch(e){}location.reload()};
+$('#mods').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d!=null){mods.splice(+b.dataset.d,1);saveMods();location.reload()}else if(b.dataset.t!=null){const m=mods[+b.dataset.t];m.on=!m.on;m.err='';saveMods();location.reload()}};
+$('#modsOff').onclick=()=>{for(const m of mods)m.on=false;saveMods();location.reload()};
+function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>${esc(c.by||'')}</small></li>`).join(''):'<li class="mute">Пока пусто.</li>'}
 $('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.s;speed=v=='live'?'live':+v;
   if(v=='live'){const[d,h,m]=dubaiNow();setTime(d,h,m)}
   for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
@@ -705,7 +732,7 @@ function lighting(){const h=Math.min(16,Math.max(7.5,hod()));let i=0;while(SKY[i
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 {const[d,h,m]=dubaiNow();setTime(d,h,m)}
-load();rrList=[...agents].sort(()=>Math.random()-.5);renderList();renderCal();renderDrive();renderLife();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
+load();for(const m of mods)if(m.on)runMod(m);renderMods();rrList=[...agents].sort(()=>Math.random()-.5);renderList();renderCal();renderDrive();renderLife();renderNow();feed('Город проснулся.');
 let last=performance.now(),uiT=0,liveAcc=0;const v=new THREE.Vector3();
 function tick(now){
   const dt=Math.min(0.2,(now-last)/1000);last=now;const on=running();
@@ -726,6 +753,7 @@ function tick(now){
     if($('#auto').checked&&aiReady()&&!thinking&&realT-lastFail>12){const a=nextAgent();if(a)thinking=think(a).catch(()=>{lastFail=realT;feed('ИИ задумался, продолжим чуть позже')}).finally(()=>{thinking=null})}
     for(let i=grow.length-1;i>=0;i--){grow[i].t+=dt/1.6;grow[i].g.scale.y=Math.min(1,0.01+grow[i].t);if(grow[i].t>=1)grow.splice(i,1)}
     idleT+=dt;if(idleT>(aiReady()?9:5)){idleT=0;idleVisit()}}
+  for(let i=tickFns.length-1;i>=0;i--){const t=tickFns[i];if(!t)continue;try{t.f(on?dt:0)}catch(e){t.m.on=false;t.m.err=String(e&&e.message||e).slice(0,200);dropTicks(t.m);saveMods();renderMods();feed(`Код «${esc(t.m.title)}» сломался и выключен`)}}
   if(radioLight)radioLight.material=Math.sin(now/300)>0?bulbMat:mats.red;
   if(sel){ring.position.set(sel.g.position.x,0.32,sel.g.position.z);ring.visible=sel.shown;
     if(follow){v.copy(sel.g.position).sub(controls.target).multiplyScalar(0.08);controls.target.add(v);camera.position.add(v)}}
