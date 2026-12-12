@@ -368,10 +368,12 @@ async function ask(input,json=true){aiBusy++;
 aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';renderLife()};
 let mcp=null;try{window.claude&&window.claude.use&&window.claude.use('mcp').then(x=>{mcp=x||null;renderLife()}).catch(()=>{})}catch(e){}
 const WEB='Parallel Search';
-async function web(op,arg){if(!mcp)throw new Error('нет коннектора');const tool=op=='fetch'?'web_fetch':'web_search';let input={[op=='fetch'?'urls':'objective']:op=='fetch'?[arg]:arg};
-  try{const d=mcp.describeTool&&await mcp.describeTool(WEB,tool),sch=d&&(d.inputSchema||d.input_schema||d.parameters),pr=sch&&sch.properties;
-    if(pr){const ks=Object.keys(pr),k=(op=='fetch'?ks.find(k=>/url/i.test(k)):ks.find(k=>/objective|query|search|q$/i.test(k)))||ks[0];input={[k]:pr[k]&&pr[k].type=='array'?[arg]:arg}}}catch(e){}
-  const r=await mcp.callTool(WEB,tool,input),pl=r&&r.payload;return(typeof pl=='string'?pl:JSON.stringify(pl)).slice(0,2500)}
+async function web(op,arg,goal){if(!mcp)throw new Error('нет коннектора');
+  const tool=op=='fetch'?'web_fetch':op=='research'?'web_research':'web_search';
+  const input=op=='fetch'?{urls:[arg],objective:String(goal||'главное на странице').slice(0,200)}:op=='research'?{input:arg,reasoning_effort:'low'}:{objective:arg,search_queries:[arg.split(/\s+/).slice(0,6).join(' ')]};
+  const r=await mcp.callTool(WEB,tool,input),pl=r&&r.payload;
+  if(pl&&Array.isArray(pl.results))return pl.results.slice(0,5).map(x=>`${x.title||''} (${x.url||''}): ${(Array.isArray(x.excerpts)?x.excerpts.join(' '):String(x.excerpts||x.full_content||'')).replace(/\s+/g,' ').slice(0,420)}`).join('\n').slice(0,2500);
+  return(typeof pl=='string'?pl:JSON.stringify(pl)).slice(0,2500)}
 try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x){ai=x;aiBtn.hidden=false;renderLife()}}).catch(()=>{})}catch(e){}
 
 const P=v=>`(${v.x.toFixed(0)}, ${v.z.toFixed(0)})`;
@@ -399,7 +401,7 @@ const ACT=()=>`Действия — любые, сколько хочешь, м�
 {"type":"note","to":"id жителя","text":"..."}
 {"type":"remember","text":"..."}
 {"type":"code","title":"что меняешь","js":"JavaScript"} — меняешь сам код города; выполняется на странице и действует дальше. Объект town: THREE, scene, camera, group (твоя группа в сцене), objects и residents (по id), build(spec), rebuild(id, изменения), remove(id), addResident({n,r,ch}), removeResident(id), say(id, текст), walk(id, x, z), mesh(геометрия, материал, x, y, z, родитель), M('#hex') — материал, B/Cy/Ic — геометрии, fluffy(x, z, размер) — дерево, onTick(fn(dt)) — анимации, ask(подсказка) — спросить ИИ, feed(текст).
-${mcp?`{"type":"web","op":"search|fetch","query":"что ищешь","url":"адрес страницы для fetch"} — у тебя есть интернет: искать и читать страницы
+${mcp?`{"type":"web","op":"search|fetch|research","query":"что ищешь или что хочешь узнать","url":"адрес страницы для fetch"} — у тебя есть интернет: искать, читать страницы, исследовать вопрос
 `:``}{"type":"other","text":"что угодно своё"}`;
 async function think(a){a.thinking=1;renderNow();let r;
   try{r=await ask(`${me(a)}
@@ -425,8 +427,8 @@ async function doActions(a,r){if(!A[a.id])return;a.thought=S_(r.thought,160)||a.
     case'note':{const b=A[x.to],t=S_(x.text,300);if(b&&t){flyNote(a,b).then(()=>{remember(b,`Записка от ${a.n}: «${t}»`);queue.push(b)});feed(`<b>${esc(a.n)}</b> → записка → <b>${esc(b.n)}</b>: «${esc(t)}»`)}break}
     case'remember':remember(a,S_(x.text,180));break;
     case'code':if(S_(x.js,15000))addMod(a,x);break;
-    case'web':{const op=x.op=='fetch'?'fetch':'search',arg=op=='fetch'?S_(x.url,500):S_(x.query,300);if(arg){feed(`<b>${esc(a.n)}</b> ${op=='fetch'?'читает в интернете':'ищет в интернете'}: ${esc(arg)}`);
-      web(op,arg).then(t=>{remember(a,`Нашёл(ла) в интернете (${arg.slice(0,60)}): ${t.slice(0,170)}`);a.lastWeb=t;queue.unshift(a)}).catch(e=>{remember(a,'Интернет сейчас недоступен');feed(`<b>${esc(a.n)}</b>: интернет не отвечает`)})}break}
+    case'web':{const op=['fetch','research'].includes(x.op)?x.op:'search',arg=op=='fetch'?S_(x.url,500):S_(x.query,300);if(arg){feed(`<b>${esc(a.n)}</b> ${op=='fetch'?'читает в интернете':op=='research'?'исследует в интернете':'ищет в интернете'}: ${esc(arg)}`);
+      web(op,arg,S_(x.query,200)).then(t=>{remember(a,`Нашёл(ла) в интернете (${arg.slice(0,60)}): ${t.slice(0,170)}`);a.lastWeb=t;queue.unshift(a)}).catch(e=>{remember(a,'Интернет сейчас недоступен');feed(`<b>${esc(a.n)}</b>: интернет не отвечает`)})}break}
     case'other':if(S_(x.text)){remember(a,S_(x.text,180));feed(`<b>${esc(a.n)}</b>: ${esc(S_(x.text,200))}`)}break;
     default:{const t=S_(x.text)||S_(x.say)||S_(x.type,80);if(t){remember(a,t);feed(`<b>${esc(a.n)}</b>: ${esc(t)}`)}}}}catch(e){}}
   if(!list.length&&a.doing)feed(`<b>${esc(a.n)}</b>: ${esc(a.doing)}`);
