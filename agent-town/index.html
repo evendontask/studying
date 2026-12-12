@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Агентский городок</title>
-<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между шале, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память, добавлять новых жителей, а с включённым ИИ жители сами ведут разговоры, планируют день и отвечают на вопросы. Оформлен как швейцарская альпийская деревня: шале с балконами и геранью, ели, луга с коровами и снежные горы. Похоже на симуляцию генеративных агентов или городок-песочницу.">
+<meta name="claude:search" content="Интерактивная 3D-карта маленького городка, где живут агенты-жители со своим распорядком дня. Они ходят по улицам между домами, кафе, библиотекой, рынком и парком, встречаются и разговаривают, а день сменяется ночью. Можно вращать карту, выбирать жителя, смотреть его планы и память, добавлять новых жителей, а с включённым ИИ жители сами ведут разговоры, планируют день и отвечают на вопросы. Оформлен как парящая диорама в тёплых терракотовых тонах: кремовые и кирпичные дома с оранжевыми крышами, пушистые оливковые деревья, асфальтовые улицы с зебрами и машинками на оранжевом фоне. Похоже на симуляцию генеративных агентов или городок-песочницу.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--card:light-dark(#ffffff,#1e1e1e);--ink:light-dark(#151515,#f3f3f1);--mute:light-dark(#5f5f5a,#a8a8a2);--line:light-dark(#e6e4df,#2e2e2c);--acc:#d52b1e}
+:root{color-scheme:light dark;--bg:light-dark(#fff7ee,#1c140f);--card:light-dark(#ffffff,#2a1e17);--ink:light-dark(#2b1a10,#f7ece2);--mute:light-dark(#7a6252,#c2ab9a);--line:light-dark(#f0e0cf,#3d2c21);--acc:#d9561e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Helvetica Neue',Helvetica,Arial,sans-serif,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 340px}
-#stage{position:relative;overflow:hidden;background:#8ec9f0}
+#stage{position:relative;overflow:hidden;background:#f39a52}
 canvas{display:block;touch-action:none}
 #top{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -63,7 +63,7 @@ summary{cursor:pointer;font-weight:800;min-height:32px}
 <div id="stage">
   <div id="labels"></div>
   <div id="top">
-    <h1><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#d52b1e"/><path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z" fill="#fff"/></svg>Агентский городок</h1>
+    <h1><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#d9561e"/><path d="M6 16 16 8l10 8" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="16" width="12" height="9" fill="#fff"/></svg>Агентский городок</h1>
     <div id="clock">День 1 · 07:30</div>
     <div class="seg" role="group" aria-label="Скорость времени" id="speed">
       <button data-s="0" aria-pressed="false">Пауза</button>
@@ -117,17 +117,17 @@ const LOC={
  home_a:{n:'Дом Ани',t:'house',c:0xf2a65a},home_b:{n:'Дом Бориса',t:'house',c:0xe9d27a},
  home_v:{n:'Дом Веры',t:'house',c:0x9cc7e8},home_g:{n:'Дом Глеба',t:'house',c:0xb7a3e0},
  home_d:{n:'Дом Дины',t:'house',c:0xf0a7b6},home_e:{n:'Дом Егора',t:'house',c:0xd8d8d0},
- cafe:{n:'Кафе «Эдельвейс»',t:'cafe',c:0xf6e2c4},library:{n:'Библиотека',t:'library',c:0xc9b79c},
+ cafe:{n:'Кафе «Каштан»',t:'cafe',c:0xf6e2c4},library:{n:'Библиотека',t:'library',c:0xc9b79c},
  workshop:{n:'Мастерская',t:'workshop',c:0x9aa7a0},hall:{n:'Ратуша',t:'hall',c:0xf3efe6},
  market:{n:'Рынок',t:'market',open:1},park:{n:'Парк',t:'park',open:1},
- garden:{n:'Огород',t:'garden',open:1},pond:{n:'Озерцо',t:'pond',open:1},
- forest:{n:'Роща',t:'forest',open:1},forest2:{n:'Ельник',t:'forest',open:1}
+ garden:{n:'Огород',t:'garden',open:1},pond:{n:'Пруд',t:'pond',open:1},
+ forest:{n:'Сквер',t:'forest',open:1},forest2:{n:'Липовый сквер',t:'forest',open:1}
 };
 const LAYOUT=['home_a','cafe','home_b','forest','library','park','market','home_v','home_g','hall','pond','workshop','forest2','home_d','home_e','garden'];
 LAYOUT.forEach((k,i)=>{const bx=i%4,bz=i/4|0;Object.assign(LOC[k],{x:W(bx*5+2.5),z:W(bz*5+2.5)})});
 
 const PEOPLE=[
- {name:'Аня',role:'художница',col:'#e8553e',home:'home_a',plan:[[0,'home_a','спит','Снится море цвета ультрамарин.'],[8,'cafe','завтракает','Капучино и набросок в блокноте.'],[9,'park','рисует пейзаж','Свет сегодня мягкий, надо успеть.'],[13,'cafe','обедает','Интересно, купит ли кто-то картину.'],[14,'workshop','делает рамы','Дуб или сосна?'],[17,'market','покупает краски','Кончается охра.'],[19,'pond','гуляет у озера','Закат отражается в воде.'],[21,'home_a','спит','Завтра начну новый холст.']]},
+ {name:'Аня',role:'художница',col:'#e8553e',home:'home_a',plan:[[0,'home_a','спит','Снится море цвета ультрамарин.'],[8,'cafe','завтракает','Капучино и набросок в блокноте.'],[9,'park','рисует пейзаж','Свет сегодня мягкий, надо успеть.'],[13,'cafe','обедает','Интересно, купит ли кто-то картину.'],[14,'workshop','делает рамы','Дуб или сосна?'],[17,'market','покупает краски','Кончается охра.'],[19,'pond','гуляет у пруда','Закат отражается в воде.'],[21,'home_a','спит','Завтра начну новый холст.']]},
  {name:'Борис',role:'пекарь',col:'#f2b134',home:'home_b',plan:[[0,'home_b','спит','Тесто подходит.'],[5,'cafe','печёт хлеб','Корочка должна хрустеть.'],[11,'market','закупает муку','Мука подорожала.'],[12,'cafe','обслуживает гостей','Все любят мои булочки.'],[18,'hall','на собрании','Предложу ярмарку выпечки.'],[19,'cafe','убирает кафе','Завтра испеку пирог с вишней.'],[21,'home_b','спит','Будильник на 4:30.']]},
  {name:'Вера',role:'библиотекарь',col:'#3a7bd5',home:'home_v',plan:[[0,'home_v','спит','Тишина.'],[7,'cafe','пьёт чай','Чай с чабрецом.'],[8,'library','выдаёт книги','Кто-то опять не вернул Толстого.'],[12,'park','читает на скамейке','Хорошая глава.'],[13,'library','разбирает архив','Нашла старую карту городка!'],[18,'hall','на собрании','Нам нужен читальный зал.'],[19,'market','покупает яблоки','Самые красные — у Дины.'],[20,'home_v','спит','Ещё одну страницу и спать.']]},
  {name:'Глеб',role:'программист',col:'#8e5bd6',home:'home_g',plan:[[0,'home_g','спит','Сплю до десяти.'],[10,'cafe','пьёт кофе','Двойной эспрессо.'],[11,'library','пишет код','Почему тест падает только по вторникам?'],[15,'workshop','чинит робота','Робот-садовник почти готов.'],[18,'hall','на собрании','Можно автоматизировать полив.'],[19,'cafe','спорит об ИИ','Агенты скоро будут жить сами.'],[23,'home_g','спит','Один коммит и спать.']]},
@@ -142,142 +142,136 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0x8ec9f0,90,260);
+scene.fog=new THREE.Fog(0xef8a42,200,500);
 const camera=new THREE.PerspectiveCamera(45,1,0.1,600);
-camera.position.set(34,22,44);
+camera.position.set(30,34,34);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.35;controls.minDistance=8;controls.maxDistance=130;
 
-const hemi=new THREE.HemisphereLight(0xffffff,0x3f6030,0.55);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(0xfff1e0,0xe8874a,0.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:120});
 scene.add(sun,sun.target);
 
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-const mats={grass:M(0x5f9e48),meadow:M(0x6aa64c),road:M(0xcfc8bb),curb:M(0xa9a296),trunk:M(0x6b4428),fir:M(0x2c5e3a,1),fir2:M(0x3b7345,1),leaf:M(0x5aa04a,1),leaf2:M(0x6fb257,1),hedge:M(0x3f7f3c,1),
- water:M(0x3f8fc9),stone:M(0xb9b2a6),soil:M(0x6e4a30),white:M(0xffffff),plaster:M(0xf6f1e6),wood:M(0x7a4a2a),woodL:M(0xa86f3e),roof:M(0x4b3a33),roofR:M(0x8e3b2c),
- red:M(0xd52b1e),gera:M(0xe23a3a),iron:M(0x2c2c2c),rock:M(0x7f8b98,1),snow:M(0xf4f7fb,1),hill:M(0x6fae55,1),cow:M(0xf3f0ea),patch:M(0x5a3a28),copper:M(0x4f8f7c)};
-const winMat=new THREE.MeshLambertMaterial({color:0x3c4a5c,emissive:0xffc865,emissiveIntensity:0});
+const mats={floor:M(0xef8a42),slabSide:M(0xf3e3c6),walk:M(0xeee3d0),grass:M(0xaab67a),road:M(0x8c8a84),white:M(0xfbf6ec),
+ cream:M(0xeadcc2),cream2:M(0xe2cdab),brick:M(0xd9733d),brick2:M(0xc9622f),roof:M(0xe2652a),roof2:M(0xd2561f),
+ trunk:M(0xe6d6b5),t1:M(0xaaa65a),t2:M(0x96934c),t3:M(0xbdb872),bush:M(0x8f8d4a),soil:M(0xb8794a),water:M(0x8fc6c9),
+ stone:M(0xd9ccb4),iron:M(0x6a5c50),dark:M(0x4a3a33)};
+const winMat=new THREE.MeshLambertMaterial({color:0x7a8a92,emissive:0xffc06a,emissiveIntensity:0});
 const bulbMat=new THREE.MeshBasicMaterial({color:0x555555});
 function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
-const rnd=(a,b)=>a+Math.random()*(b-a);
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const flags=[],cows=[];
 
-/* ground, roads */
-const ground=mesh(new THREE.CylinderGeometry(150,150,1,48),mats.meadow,0,-0.5,0);ground.castShadow=false;
-mesh(new THREE.BoxGeometry(N*S+6,0.02,N*S+6),mats.grass,0,0.005,0).castShadow=false;
-for(let i=0;i<N;i+=5){
-  mesh(new THREE.BoxGeometry(N*S,0.1,S*0.9),mats.road,0,0.05,W(i)).castShadow=false;
-  mesh(new THREE.BoxGeometry(S*0.9,0.101,N*S),mats.road,W(i),0.05,0).castShadow=false;
-}
+/* diorama slab on an orange floor */
+const SZ=N*S+5;
+mesh(new THREE.BoxGeometry(400,1,400),mats.floor,0,-4.5,0).castShadow=false;
+mesh(new THREE.BoxGeometry(SZ,4,SZ),mats.slabSide,0,-2,0);
+mesh(new THREE.BoxGeometry(N*S+1,0.06,N*S+1),mats.road,0,0.03,0).castShadow=false;
+// blocks: sidewalk + lawn
+for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const x=W(bx*5+2.5),z=W(bz*5+2.5);
+  mesh(new THREE.BoxGeometry(8.3,0.22,8.3),mats.walk,x,0.11,z).castShadow=false;
+  mesh(new THREE.BoxGeometry(7.3,0.06,7.3),mats.grass,x,0.24,z).castShadow=false}
+// crosswalks next to every inner crossing
+const zebra=new THREE.BoxGeometry(0.22,0.02,1.2);
+for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5){const cx=W(i),cz=W(j);
+  for(const s of[-1,1]){if(j>0&&j<N-1||1){for(let k=-2;k<=2;k++){if(cz+s*2>-H*S&&cz+s*2<H*S)mesh(zebra,mats.white,cx+k*0.34,0.07,cz+s*1.75).castShadow=false;
+    if(cx+s*2>-H*S&&cx+s*2<H*S){const m=mesh(zebra,mats.white,cx+s*1.75,0.07,cz+k*0.34);m.rotation.y=Math.PI/2;m.castShadow=false}}}}}
 
 /* greenery */
-function fir(x,z,s=1,p=scene){
-  mesh(new THREE.CylinderGeometry(0.1*s,0.14*s,0.7*s,5),mats.trunk,x,0.35*s,z,p);
-  const m=Math.random()<.5?mats.fir:mats.fir2;
-  [[1,1.3,0.9],[0.78,1.1,1.55],[0.52,0.9,2.15]].forEach(([r,h,y])=>mesh(new THREE.ConeGeometry(r*s,h*s,7),m,x,y*s,z,p));
+function tree(x,z,s=1,p=scene){
+  mesh(new THREE.CylinderGeometry(0.1*s,0.14*s,1.2*s,6),mats.trunk,x,0.6*s+0.25,z,p);
+  const n=5+(Math.random()*3|0);
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i?0.45*s:0;mesh(new THREE.IcosahedronGeometry(rnd(0.45,0.62)*s,1),pick([mats.t1,mats.t2,mats.t3]),x+Math.cos(a)*r,(1.55+rnd(-.15,.35))*s+0.25,z+Math.sin(a)*r,p)}
+  mesh(new THREE.IcosahedronGeometry(0.5*s,1),mats.t3,x,2.15*s+0.25,z,p);
 }
-function leafy(x,z,s=1,p=scene){
-  mesh(new THREE.CylinderGeometry(0.12*s,0.16*s,1*s,6),mats.trunk,x,0.5*s,z,p);
-  mesh(new THREE.IcosahedronGeometry(0.8*s,1),Math.random()<.5?mats.leaf:mats.leaf2,x,1.5*s,z,p);
-  mesh(new THREE.IcosahedronGeometry(0.55*s,1),mats.leaf2,x+0.35*s,1.9*s,z-0.2*s,p);
-}
-function hedge(x,z,w,d){mesh(new THREE.BoxGeometry(w,0.6,d),mats.hedge,x,0.3,z)}
+const leafy=tree,fir=tree;
+function bush(x,z,s=1){mesh(new THREE.IcosahedronGeometry(0.42*s,1),pick([mats.bush,mats.t2]),x,0.45*s,z)}
+function hedge(x,z,w,d){for(let i=0;i<Math.max(w,d)/0.8;i++)bush(x+(w>d?-w/2+0.4+i*0.8:0),z+(w>d?0:-d/2+0.4+i*0.8),0.8)}
 function lamp(x,z){
-  mesh(new THREE.CylinderGeometry(0.05,0.07,2.2,6),mats.iron,x,1.1,z);
-  mesh(new THREE.BoxGeometry(0.34,0.4,0.34),mats.iron,x,2.35,z);
-  const b=mesh(new THREE.BoxGeometry(0.26,0.3,0.26),bulbMat,x,2.35,z);b.castShadow=false;
+  mesh(new THREE.CylinderGeometry(0.04,0.06,2.4,6),mats.white,x,1.4,z);
+  mesh(new THREE.BoxGeometry(0.5,0.06,0.12),mats.white,x+0.2,2.6,z);
+  const b=mesh(new THREE.BoxGeometry(0.2,0.1,0.14),bulbMat,x+0.4,2.54,z);b.castShadow=false;
 }
 
-/* swiss chalet: white base, wooden upper floor, front gable, balcony with geraniums */
-function chalet(L,o){
-  const {w=3.6,d=3.4,base=1.4,up=1.2,pl=mats.plaster,wd=mats.wood,rf=mats.roof,sh=0x3f7a4a}=o||{};
-  const g=new THREE.Group();g.position.set(L.x,0,L.z);scene.add(g);
-  const top=base+up,a=0.5,rise=(w/2)*Math.tan(a);
-  mesh(new THREE.BoxGeometry(w,base,d),pl,0,base/2,0,g);
-  mesh(new THREE.BoxGeometry(w-0.04,up,d-0.04),wd,0,base+up/2,0,g);
-  const tri=new THREE.Shape();tri.moveTo(-w/2,0);tri.lineTo(w/2,0);tri.lineTo(0,rise);tri.lineTo(-w/2,0);
-  const gab=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:d-0.04,bevelEnabled:false}),wd);gab.position.set(0,top,-(d-0.04)/2);gab.castShadow=gab.receiveShadow=true;g.add(gab);
-  const sw=w/2+0.45,len=sw/Math.cos(a);
-  for(const s of[-1,1]){const r=mesh(new THREE.BoxGeometry(len,0.16,d+0.9),rf,s*sw/2,top+rise/2+0.12,0,g);r.rotation.z=-s*a}
-  mesh(new THREE.BoxGeometry(0.4,0.9,0.4),mats.stone,w/4,top+rise*0.8,-d/4,g);
-  mesh(new THREE.BoxGeometry(0.8,1.2,0.08),mats.woodL,0,0.6,d/2+0.03,g);
-  const shM=M(sh);
-  const win=(x,y,z,side)=>{const p=side?[0.08,0.6,0.55]:[0.55,0.6,0.08];mesh(new THREE.BoxGeometry(...p),winMat,x,y,z,g);
-    for(const s of[-1,1]){const q=side?[0.06,0.62,0.22]:[0.22,0.62,0.06];mesh(new THREE.BoxGeometry(...q),shM,side?x:x+s*0.4,y,side?z+s*0.4:z,g)}};
-  for(const x of[-w/3.2,w/3.2]){win(x,base*0.6,d/2+0.03);win(x,base+up*0.5,d/2+0.05)}
-  for(const s of[-1,1])win(s*(w/2+0.03),base*0.6,0,1);
-  win(0,top+rise*0.38,d/2+0.02);
-  // balcony
-  mesh(new THREE.BoxGeometry(w*0.85,0.08,0.55),mats.woodL,0,base+0.05,d/2+0.3,g);
-  mesh(new THREE.BoxGeometry(w*0.85,0.45,0.06),mats.woodL,0,base+0.3,d/2+0.56,g);
-  mesh(new THREE.BoxGeometry(w*0.8,0.16,0.2),mats.wood,0,base+0.6,d/2+0.6,g);
-  for(let i=0;i<7;i++)mesh(new THREE.IcosahedronGeometry(0.11,0),mats.gera,-w*0.37+i*w*0.74/6,base+0.74,d/2+0.6,g).castShadow=false;
-  for(const x of[-w/3.2,w/3.2]){mesh(new THREE.BoxGeometry(0.7,0.12,0.16),mats.wood,x,base*0.6-0.38,d/2+0.12,g);for(const dx of[-0.2,0,0.2])mesh(new THREE.IcosahedronGeometry(0.09,0),mats.gera,x+dx,base*0.6-0.27,d/2+0.12,g).castShadow=false}
+/* townhouses with hip or gable roofs, cornices, framed windows and dormers */
+const frameG=new THREE.BoxGeometry(0.62,0.82,0.06),glassG=new THREE.BoxGeometry(0.46,0.66,0.08);
+function win(g,x,y,z,ry){const f=mesh(frameG,mats.white,x,y,z,g);f.rotation.y=ry;const q=mesh(glassG,winMat,x,y,z,g);q.rotation.y=ry;q.castShadow=false}
+function townhouse(L,o){
+  const {w=4.6,d=4,fl=2,wall=mats.cream,roof=mats.roof,hip=1,dz=-0.4,dx=0,dorm=1,flat=0,tower=0}=o||{};
+  const g=new THREE.Group();g.position.set(L.x+dx,0.27,L.z+dz);scene.add(g);
+  const fh=1.15,h=fl*fh+0.3;
+  mesh(new THREE.BoxGeometry(w,h,d),wall,0,h/2,0,g);
+  mesh(new THREE.BoxGeometry(w+0.12,0.3,d+0.12),mats.white,0,0.15,0,g);
+  for(let f=1;f<fl;f++)mesh(new THREE.BoxGeometry(w+0.06,0.08,d+0.06),mats.white,0,0.3+f*fh,0,g);
+  mesh(new THREE.BoxGeometry(w+0.3,0.18,d+0.3),mats.white,0,h,0,g);
+  const nx=Math.max(2,Math.round(w/1.05)),nz=Math.max(2,Math.round(d/1.1));
+  for(let f=0;f<fl;f++){const y=0.3+f*fh+fh/2;
+    for(let i=0;i<nx;i++){const x=-w/2+(i+0.5)*w/nx;if(f==0&&Math.abs(x)<0.5)continue;win(g,x,y,d/2+0.02,0);win(g,x,y,-d/2-0.02,0)}
+    for(let i=0;i<nz;i++){const z=-d/2+(i+0.5)*d/nz;win(g,w/2+0.02,y,z,Math.PI/2);win(g,-w/2-0.02,y,z,Math.PI/2)}}
+  mesh(new THREE.BoxGeometry(0.9,1.1,0.1),mats.dark,0,0.85,d/2+0.04,g);
+  mesh(new THREE.BoxGeometry(1.2,0.1,0.5),mats.white,0,1.45,d/2+0.25,g);
+  mesh(new THREE.BoxGeometry(1.4,0.15,0.6),mats.stone,0,0.08,d/2+0.35,g);
+  if(flat){mesh(new THREE.BoxGeometry(w+0.1,0.35,d+0.1),mats.white,0,h+0.2,0,g);
+    const r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,1.2,4),roof,0,h+0.9,0,g);r.rotation.y=Math.PI/4;r.scale.set(w*0.45,1,d*0.45)}
+  else if(hip){const rh=Math.min(w,d)*0.42,r=mesh(new THREE.ConeGeometry(Math.SQRT1_2,rh,4),roof,0,h+rh/2+0.09,0,g);r.rotation.y=Math.PI/4;r.scale.set(w+0.5,1,d+0.5)}
+  else{const rh=w*0.32,tri=new THREE.Shape();tri.moveTo(-w/2-0.3,0);tri.lineTo(w/2+0.3,0);tri.lineTo(0,rh);tri.lineTo(-w/2-0.3,0);
+    const gm=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:d+0.5,bevelEnabled:false}),roof);gm.position.set(0,h+0.09,-(d+0.5)/2);gm.castShadow=gm.receiveShadow=true;g.add(gm)}
+  if(dorm&&!flat){const rh=hip?Math.min(w,d)*0.42:w*0.32;
+    for(const x of(w>4.2?[-w/4,w/4]:[0])){const dg=new THREE.Group();dg.position.set(x,h+rh*0.3,d/2-0.2);g.add(dg);
+      mesh(new THREE.BoxGeometry(0.8,0.7,0.8),wall,0,0.3,0,dg);win(dg,0,0.3,0.42,0);
+      const dr=mesh(new THREE.ConeGeometry(0.62,0.45,4),roof,0,0.88,0,dg);dr.rotation.y=Math.PI/4}}
+  if(!flat)mesh(new THREE.BoxGeometry(0.35,1,0.35),mats.brick2,w/3,h+0.6,-d/4,g);
+  if(tower){mesh(new THREE.BoxGeometry(1.5,tower,1.5),wall,-w/2+0.75,h+tower/2,-d/2+0.75,g);
+    mesh(new THREE.BoxGeometry(1.7,0.16,1.7),mats.white,-w/2+0.75,h+tower,-d/2+0.75,g);
+    const c=mesh(new THREE.CylinderGeometry(0.42,0.42,0.06,20),mats.white,-w/2+0.75,h+tower-0.7,-d/2+1.52,g);c.rotation.x=Math.PI/2;
+    const sp=mesh(new THREE.ConeGeometry(1.05,3,4),roof,-w/2+0.75,h+tower+1.5,-d/2+0.75,g);sp.rotation.y=Math.PI/4;
+    mesh(new THREE.CylinderGeometry(0.03,0.03,0.8,4),mats.iron,-w/2+0.75,h+tower+3.3,-d/2+0.75,g)}
   return g;
 }
-function flag(x,y,z,h=3,p=scene){
-  mesh(new THREE.CylinderGeometry(0.04,0.04,h,6),mats.white,x,y+h/2,z,p);
-  const f=new THREE.Group();f.position.set(x+0.45,y+h-0.4,z);p.add(f);
-  mesh(new THREE.BoxGeometry(0.8,0.8,0.04),mats.red,0,0,0,f);
-  mesh(new THREE.BoxGeometry(0.5,0.15,0.06),mats.white,0,0,0,f);mesh(new THREE.BoxGeometry(0.15,0.5,0.06),mats.white,0,0,0,f);
-  flags.push(f);
-}
-const flags=[];
-function lotHedge(L){hedge(L.x,L.z-3.7,7.6,0.5);hedge(L.x-3.7,L.z,0.5,7.4);hedge(L.x+3.7,L.z,0.5,7.4);hedge(L.x-2.6,L.z+3.7,2.4,0.5);hedge(L.x+2.6,L.z+3.7,2.4,0.5)}
+function bench(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0.27,z);g.rotation.y=ry;scene.add(g);mesh(new THREE.BoxGeometry(1.4,0.1,0.45),mats.white,0,0.45,0,g);mesh(new THREE.BoxGeometry(1.4,0.4,0.08),mats.white,0,0.7,-0.2,g);for(const s of[-0.6,0.6])mesh(new THREE.BoxGeometry(0.08,0.45,0.4),mats.iron,s,0.22,0,g)}
 
-const housePal=[[mats.plaster,mats.wood,0x3f7a4a],[M(0xf3e6c4),mats.wood,0xc0392b],[mats.plaster,mats.woodL,0x55708a],[M(0xeef0e8),mats.wood,0xc0392b],[M(0xf5ead8),mats.woodL,0x3f7a4a],[mats.plaster,mats.wood,0x55708a]];
+const HOUSES=[{wall:mats.cream,roof:mats.roof,fl:2,hip:1},{wall:mats.brick,roof:mats.roof2,fl:3,hip:0,w:4.2},{wall:mats.cream2,roof:mats.roof,fl:2,hip:0},{wall:mats.brick,roof:mats.roof,fl:2,hip:1,w:5},{wall:mats.cream,roof:mats.roof2,fl:3,hip:1,w:4.4},{wall:mats.brick2,roof:mats.roof,fl:2,hip:0}];
 let hi=0;
 for(const k of LAYOUT){
   const L=LOC[k];
-  if(L.t=='house'){const [pl,wd,sh]=housePal[hi++%6];chalet(L,{pl,wd,sh,rf:hi%2?mats.roof:mats.roofR});lotHedge(L);fir(L.x-2.8,L.z-2.7,0.9);leafy(L.x+2.7,L.z-2.4,0.8);
-    for(const s of[-1,1])mesh(new THREE.BoxGeometry(1.4,0.25,0.5),mats.soil,L.x+s*2.3,0.12,L.z+2.4),[-0.4,0,0.4].forEach(dx=>mesh(new THREE.IcosahedronGeometry(0.16,0),[mats.gera,mats.white,M(0xf2c12e)][Math.random()*3|0],L.x+s*2.3+dx,0.35,L.z+2.4))}
-  if(L.t=='cafe'){chalet(L,{w:5.2,d:4,base:1.6,up:1.3,rf:mats.roofR,sh:0xc0392b});
-    for(const x of[-1.8,0,1.8]){mesh(new THREE.CylinderGeometry(0.4,0.4,0.06,12),mats.white,L.x+x,0.75,L.z+3.4);mesh(new THREE.CylinderGeometry(0.05,0.05,2,5),mats.iron,L.x+x,1,L.z+3.4);mesh(new THREE.ConeGeometry(0.95,0.45,8),x?mats.white:mats.red,L.x+x,2.1,L.z+3.4)}
-    leafy(L.x-3.2,L.z-3,1);leafy(L.x+3.2,L.z-3,0.9)}
-  if(L.t=='library'){chalet(L,{w:5.4,d:4.4,base:2.2,up:1.2,pl:M(0xe9e2d3),rf:mats.roof,sh:0x55708a});fir(L.x-3.2,L.z-3,1);fir(L.x+3.3,L.z-2.8,0.9);hedge(L.x,L.z+3.7,4,0.5)}
-  if(L.t=='workshop'){chalet(L,{w:4.8,d:4,base:1.2,up:1.5,pl:mats.woodL,wd:mats.wood,rf:mats.roof,sh:0x7a4a2a});
-    for(let i=0;i<3;i++)for(let j=0;j<3-i;j++){const c=mesh(new THREE.CylinderGeometry(0.2,0.2,1.6,8),mats.woodL,L.x+3.1,0.2+i*0.36,L.z-1+j*0.42+i*0.21);c.rotation.x=Math.PI/2}fir(L.x-3,L.z-3,1.1)}
-  if(L.t=='hall'){const g=chalet(L,{w:6,d:4.6,base:2.4,up:1.3,pl:mats.plaster,wd:mats.plaster,rf:mats.roofR,sh:0xc0392b});
-    mesh(new THREE.BoxGeometry(1.6,5.2,1.6),mats.plaster,-2.2,2.6,-1.2,g);mesh(new THREE.BoxGeometry(1.7,0.25,1.7),mats.stone,-2.2,5.25,-1.2,g);
-    const c=mesh(new THREE.CylinderGeometry(0.5,0.5,0.08,20),mats.white,-2.2,4.4,-0.38,g);c.rotation.x=Math.PI/2;const hand=mesh(new THREE.BoxGeometry(0.05,0.4,0.04),mats.iron,-2.2,4.5,-0.33,g);
-    const sp=mesh(new THREE.ConeGeometry(1.2,3.2,4),mats.copper,-2.2,7,-1.2,g);sp.rotation.y=Math.PI/4;flag(L.x+3,0,L.z+3.2,4.2)}
+  if(L.t=='house'){townhouse(L,HOUSES[hi++%6]);tree(L.x-2.9,L.z-2.9,0.85);tree(L.x+2.9,L.z-2.8,0.75);bush(L.x-2.9,L.z+2.9);bush(L.x+2.9,L.z+2.9)}
+  if(L.t=='cafe'){townhouse(L,{w:5.6,d:4,fl:2,wall:mats.brick,roof:mats.roof,hip:1});
+    const aw=mesh(new THREE.BoxGeometry(5.4,0.1,1.1),mats.white,L.x,1.75,L.z+2.25);aw.rotation.x=0.3;
+    for(const x of[-1.8,0,1.8]){mesh(new THREE.CylinderGeometry(0.38,0.38,0.05,12),mats.white,L.x+x,1.02,L.z+3.3);mesh(new THREE.CylinderGeometry(0.05,0.05,0.75,5),mats.iron,L.x+x,0.65,L.z+3.3)}
+    tree(L.x-3,L.z-3,0.8);tree(L.x+3,L.z-3,0.8)}
+  if(L.t=='library'){townhouse(L,{w:6,d:4.6,fl:2,wall:mats.cream,roof:mats.roof,flat:1,dorm:0});for(const x of[-2.2,-0.75,0.75,2.2])mesh(new THREE.CylinderGeometry(0.16,0.18,2.4,10),mats.white,L.x+x,1.47,L.z+2.25);tree(L.x+3.1,L.z-3,0.8);bush(L.x-3,L.z+2.9)}
+  if(L.t=='workshop'){townhouse(L,{w:5,d:4.2,fl:2,wall:mats.brick2,roof:mats.roof2,hip:0,dorm:0});tree(L.x-3,L.z-3,0.8);bush(L.x+3,L.z+3);bush(L.x-3,L.z+3)}
+  if(L.t=='hall'){townhouse(L,{w:6.2,d:4.6,fl:3,wall:mats.cream,roof:mats.roof,hip:1,tower:3.2});tree(L.x+3.1,L.z+2.9,0.7);bench(L.x-2.6,L.z+3.1)}
   if(L.t=='market'){for(let i=0;i<4;i++){const x=L.x+(i%2?1.9:-1.9),z=L.z+(i<2?-1.6:1.8);
-    mesh(new THREE.BoxGeometry(2,0.9,1.1),mats.woodL,x,0.45,z);for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(0.16,0),M([0xe23a3a,0xf2c12e,0x6fb257,0xf08a24][(i+j)%4]),x-0.7+j*0.45,1,z);
-    for(let s=0;s<4;s++){const st=mesh(new THREE.BoxGeometry(0.58,0.08,1.4),s%2?mats.white:mats.red,x-0.87+s*0.58,1.95,z);st.rotation.x=0.2}
-    for(const dx of[-1,1])mesh(new THREE.CylinderGeometry(0.05,0.05,1.9,5),mats.wood,x+dx,0.95,z+0.55)}
-    leafy(L.x-3.3,L.z,0.8);leafy(L.x+3.3,L.z,0.8)}
-  if(L.t=='park'){mesh(new THREE.CylinderGeometry(1.4,1.5,0.55,8),mats.stone,L.x,0.28,L.z);mesh(new THREE.CylinderGeometry(1.2,1.2,0.1,8),mats.water,L.x,0.52,L.z);mesh(new THREE.CylinderGeometry(0.18,0.22,1.6,8),mats.stone,L.x,1,L.z);flag(L.x,1.6,L.z,1.6);
-    for(const[a,b]of[[-3,-3],[3,-3],[-3.1,3],[3,3],[0,-3.4],[-3.4,0]])leafy(L.x+a,L.z+b,1);
-    for(const[a,b,r]of[[-1.8,1.9,0],[1.9,-1.6,1]]){mesh(new THREE.CylinderGeometry(0.7,0.75,0.25,10),mats.soil,L.x+a,0.13,L.z+b);for(let j=0;j<8;j++){const t=j/8*Math.PI*2;mesh(new THREE.IcosahedronGeometry(0.14,0),r?mats.gera:M(0xf2c12e),L.x+a+Math.cos(t)*0.45,0.33,L.z+b+Math.sin(t)*0.45).castShadow=false}}
-    mesh(new THREE.BoxGeometry(1.6,0.12,0.5),mats.wood,L.x+2.4,0.5,L.z+0.5)}
-  if(L.t=='garden'){for(let i=0;i<4;i++){mesh(new THREE.BoxGeometry(6,0.3,0.9),mats.soil,L.x,0.15,L.z-2.4+i*1.6);for(let j=0;j<7;j++)mesh(new THREE.IcosahedronGeometry(0.26,0),i%2?mats.leaf:mats.leaf2,L.x-2.7+j*0.9,0.42,L.z-2.4+i*1.6)}
-    hedge(L.x,L.z-3.7,7.6,0.4);hedge(L.x-3.7,L.z,0.4,7.4);hedge(L.x+3.7,L.z,0.4,7.4)}
-  if(L.t=='pond'){const p=mesh(new THREE.CylinderGeometry(3,3,0.1,24),mats.water,L.x,0.06,L.z+0.3);p.scale.z=0.75;
-    mesh(new THREE.BoxGeometry(0.7,0.1,2),mats.woodL,L.x+1.2,0.2,L.z+2.2);
-    for(let i=0;i<10;i++){const t=Math.random()*Math.PI*2;mesh(new THREE.ConeGeometry(0.08,0.7,4),mats.leaf2,L.x+Math.cos(t)*3.1,0.35,L.z+0.3+Math.sin(t)*2.35)}
-    fir(L.x-3.3,L.z-3,1);leafy(L.x+3.3,L.z-2.8,1.1)}
-  if(L.t=='forest')for(let i=0;i<16;i++){const x=L.x+rnd(-3.4,3.4),z=L.z+rnd(-3.4,3.4);k=='forest2'?fir(x,z,rnd(0.7,1.3)):(Math.random()<.5?fir:leafy)(x,z,rnd(0.7,1.2))}
+    mesh(new THREE.BoxGeometry(2,0.85,1.1),mats.cream2,x,0.7,z);for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(0.15,0),M([0xe2652a,0xe9b949,0xb7ae62,0xd9733d][(i+j)%4]),x-0.7+j*0.45,1.2,z);
+    for(let s=0;s<4;s++){const st=mesh(new THREE.BoxGeometry(0.58,0.07,1.4),s%2?mats.white:mats.roof,x-0.87+s*0.58,2.15,z);st.rotation.x=0.2}
+    for(const dx of[-1,1])mesh(new THREE.CylinderGeometry(0.04,0.04,1.9,5),mats.white,x+dx,1.2,z+0.55)}
+    tree(L.x-3.2,L.z,0.7);tree(L.x+3.2,L.z,0.7)}
+  if(L.t=='park'){mesh(new THREE.CylinderGeometry(1.4,1.5,0.45,20),mats.white,L.x,0.45,L.z);mesh(new THREE.CylinderGeometry(1.2,1.2,0.1,20),mats.water,L.x,0.66,L.z);mesh(new THREE.CylinderGeometry(0.12,0.2,1.4,10),mats.white,L.x,1.1,L.z);
+    for(const[a,b]of[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]])tree(L.x+a,L.z+b,1);bench(L.x,L.z-2.6);bench(L.x-2.6,L.z,Math.PI/2)}
+  if(L.t=='garden'){for(let i=0;i<4;i++){mesh(new THREE.BoxGeometry(6,0.3,0.9),mats.soil,L.x,0.4,L.z-2.4+i*1.6);for(let j=0;j<7;j++)mesh(new THREE.IcosahedronGeometry(0.24,0),i%2?mats.t1:mats.t2,L.x-2.7+j*0.9,0.65,L.z-2.4+i*1.6)}}
+  if(L.t=='pond'){const p=mesh(new THREE.CylinderGeometry(2.8,2.8,0.1,28),mats.water,L.x,0.3,L.z+0.3);p.scale.z=0.75;
+    const rim=mesh(new THREE.TorusGeometry(2.8,0.12,6,32),mats.white,L.x,0.32,L.z+0.3);rim.rotation.x=Math.PI/2;rim.scale.y=0.75;
+    tree(L.x-3,L.z-3,0.9);tree(L.x+3,L.z-2.9,1);bench(L.x+2.6,L.z+3.1)}
+  if(L.t=='forest'){for(let i=0;i<7;i++)tree(L.x+rnd(-3,3),L.z+rnd(-3,3),rnd(0.75,1.15));for(let i=0;i<6;i++)bush(L.x+rnd(-3.2,3.2),L.z+rnd(-3.2,3.2),rnd(0.7,1.1))}
 }
-for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5)lamp(W(i)+0.85,W(j)+0.85);
+for(let i=0;i<N;i+=5)for(let j=0;j<N;j+=5)lamp(W(i)+1.1,W(j)+1.1);
 
-/* countryside: firs, hills, alps, cows, flowers */
-const inTown=(x,z)=>Math.abs(x)<N+3&&Math.abs(z)<N+3;
-for(let i=0;i<140;i++){const t=Math.random()*Math.PI*2,r=rnd(26,60),x=Math.cos(t)*r,z=Math.sin(t)*r;if(!inTown(x,z))(Math.random()<.7?fir:leafy)(x,z,rnd(0.9,1.8))}
-for(let i=0;i<16;i++){const t=i/16*Math.PI*2+rnd(0,.3),r=rnd(70,85),h=mesh(new THREE.SphereGeometry(rnd(14,22),10,6),mats.hill,Math.cos(t)*r,-2,Math.sin(t)*r);h.scale.y=rnd(0.3,0.5);h.castShadow=false}
-for(let i=0;i<22;i++){const t=i/22*Math.PI*2+rnd(0,.2),r=rnd(105,130),R=rnd(16,26),Hh=rnd(30,52),x=Math.cos(t)*r,z=Math.sin(t)*r;
-  const m=mesh(new THREE.ConeGeometry(R,Hh,6+(i%3)),mats.rock,x,Hh/2-1,z);m.rotation.y=rnd(0,3);m.castShadow=false;
-  const ch=Hh*0.36,c=mesh(new THREE.ConeGeometry(R*0.37,ch,6+(i%3)),mats.snow,x,Hh-1-ch/2+0.3,z);c.rotation.y=m.rotation.y;c.castShadow=false}
-const cows=[];
-for(let i=0;i<7;i++){const g=new THREE.Group();const t=rnd(-0.6,0.9)+(i<4?0:Math.PI),r=rnd(27,34);g.position.set(Math.cos(t)*r,0,Math.sin(t)*r);g.rotation.y=rnd(0,6);scene.add(g);
-  mesh(new THREE.BoxGeometry(1.2,0.6,0.6),mats.cow,0,0.75,0,g);mesh(new THREE.BoxGeometry(0.4,0.61,0.3),mats.patch,0.2,0.76,0.12,g);mesh(new THREE.BoxGeometry(0.3,0.3,0.61),mats.patch,-0.35,0.9,0,g);
-  const hd=mesh(new THREE.BoxGeometry(0.4,0.4,0.42),mats.cow,0.75,0.95,0,g);mesh(new THREE.BoxGeometry(0.12,0.16,0.16),M(0xd4a017),0.62,0.62,0,g);
-  for(const[a,b]of[[0.45,0.2],[0.45,-0.2],[-0.45,0.2],[-0.45,-0.2]])mesh(new THREE.BoxGeometry(0.14,0.5,0.14),mats.cow,a,0.25,b,g);
-  cows.push({g,hd,ph:rnd(0,6)})}
-{const geo=new THREE.IcosahedronGeometry(0.12,0),cols=[0xffffff,0xf2c12e,0xe23a3a,0xb07ad8,0x7fb8f0],n=700;
- const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),n),o=new THREE.Object3D(),c=new THREE.Color();let k=0;
- while(k<n){const x=rnd(-60,60),z=rnd(-60,60);if(inTown(x,z)||Math.hypot(x,z)>62)continue;o.position.set(x,0.12,z);o.updateMatrix();im.setMatrixAt(k,o.matrix);im.setColorAt(k,c.set(cols[k%5]));k++}
- scene.add(im)}
+/* cars: some parked, some driving round the streets */
+const cars=[],CARC=[0xc94a2a,0xf6efe2,0x7d8c95,0xe2a33a,0x3d4f5c,0xb8b0a0];
+function car(){const g=new THREE.Group();scene.add(g);const c=M(pick(CARC));
+  mesh(new THREE.BoxGeometry(0.62,0.3,1.25),c,0,0.3,0,g);mesh(new THREE.BoxGeometry(0.54,0.24,0.68),c,0,0.56,-0.05,g);
+  const gl=mesh(new THREE.BoxGeometry(0.56,0.18,0.7),winMat,0,0.56,-0.05,g);gl.scale.set(1.01,0.9,0.9);
+  for(const[a,b]of[[0.3,0.4],[-0.3,0.4],[0.3,-0.4],[-0.3,-0.4]]){const w=mesh(new THREE.CylinderGeometry(0.14,0.14,0.1,10),mats.dark,a,0.14,b,g);w.rotation.z=Math.PI/2}
+  return g}
+for(let i=0;i<14;i++){const g=car(),line=W(pick([0,5,10,15,20])),dir=pick([-1,1]),alongX=Math.random()<.5,moving=i<8;
+  cars.push({g,line,dir,alongX,moving,t:rnd(-H*S,H*S),lane:moving?dir*0.45:dir*0.75})}
+function moveCars(dt){for(const c of cars){if(c.moving){c.t+=c.dir*dt*3;if(c.t>H*S)c.t=-H*S;if(c.t<-H*S)c.t=H*S}
+  if(c.alongX){c.g.position.set(c.t,0.06,c.line+c.lane);c.g.rotation.y=c.dir>0?Math.PI/2:-Math.PI/2}
+  else{c.g.position.set(c.line+c.lane,0.06,c.t);c.g.rotation.y=c.dir>0?0:Math.PI}}}
 
 /* ---------- agents ---------- */
 const agents=[];
@@ -350,7 +344,7 @@ function say(a,b,l1,l2,mA,mB){
 let ai=null,aiOn=false,aiBusy=0,aiBlock=0,planned=-1;
 const aiBtn=$('#aiBtn');
 const aiReady=()=>!!ai&&aiOn&&Date.now()>aiBlock;
-const WORLD='Маленькая швейцарская альпийская деревня: шале с геранью, кафе «Эдельвейс», библиотека, мастерская, ратуша с часовой башней, рынок, парк с фонтаном, озерцо, огород, ельник; вокруг Альпы и луга с коровами. Каждый вечер в 18:00 в ратуше собрание.';
+const WORLD='Уютный европейский городок в тёплых терракотовых тонах: кремовые и кирпичные дома с черепичными крышами, кафе «Каштан», библиотека с колоннами, мастерская, ратуша с часовой башней и шпилем, рынок, парк с фонтаном, пруд, огород, два сквера; по улицам ездят маленькие машины. Каждый вечер в 18:00 в ратуше собрание.';
 const persona=a=>`${a.name}, ${a.role}. Время ${hhmm(mins)}, день ${Math.floor(mins/1440)+1}. Сейчас: ${a.mode=='walk'?'идёт в «'+LOC[a.goal].n+'»':a.act+' («'+(LOC[a.at]?.n||'')+'»)'}. Мысль: «${a.th||''}». Память, новое сверху: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`;
 async function ask(input,tier='quick',json=true){
   aiBusy++;$('#aiState').hidden=false;
@@ -451,14 +445,14 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clie
   ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(agents.map(a=>a.g),true)[0];if(hit)select(hit.object.userData.agent)});
 
 /* ---------- sky ---------- */
-const cNight=new THREE.Color(0x0d1830),cDay=new THREE.Color(0x8ec9f0),cDusk=new THREE.Color(0xf4a46a),sky=new THREE.Color();
+const cNight=new THREE.Color(0x3a1d10),cDay=new THREE.Color(0xf39a52),cDusk=new THREE.Color(0xe0652a),sky=new THREE.Color();
 function lighting(){
   const t=(mins%1440)/1440,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.2+0.25,0,1),dusk=Math.max(0,1-Math.abs(el)*4)*(el>-0.25?1:0);
   sky.copy(cNight).lerp(cDay,day).lerp(cDusk,dusk*0.55);
   scene.background=sky;scene.fog.color.copy(sky);stage.style.background='#'+sky.getHexString();
   const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*40,Math.max(6,Math.sin(ang)*45),18);
-  sun.intensity=0.15+day*0.9;sun.color.setHSL(0.1,0.6,0.6+day*0.35);
-  hemi.intensity=0.25+day*0.45;hemi.color.setHSL(0.6-day*0.0,0.4*(1-day),0.6+day*0.3);
+  sun.intensity=0.12+day*0.62;sun.color.setHSL(0.08,0.7,0.62+day*0.28);mats.floor.color.copy(sky).multiplyScalar(0.92);
+  hemi.intensity=0.22+day*0.33;hemi.color.setHSL(0.08,0.6,0.55+day*0.35);
   const night=1-day;winMat.emissiveIntensity=night*1.1;bulbMat.color.setRGB(0.35+night*0.65,0.35+night*0.5,0.35+night*0.1);
 }
 
@@ -487,8 +481,7 @@ function tick(now){
     if(a.g.position.distanceTo(b.g.position)<1.6&&Math.random()<1-Math.exp(-dm*0.15))startChat(a,b)}
   if(sel){ring.position.set(sel.g.position.x,0.08,sel.g.position.z);
     if(follow){v.copy(sel.g.position).sub(controls.target).multiplyScalar(0.08);controls.target.add(v);camera.position.add(v)}}
-  for(const f of flags)f.rotation.y=Math.sin(now/500+f.position.x)*0.25;
-  for(const c of cows)c.hd.position.y=0.8+Math.sin(now/700+c.ph)*0.12;
+  moveCars(speed?dt*Math.min(speed,8)/3:0);
   controls.update();lighting();renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const a of agents){v.copy(a.g.position);v.y+=2.1;v.project(camera);
