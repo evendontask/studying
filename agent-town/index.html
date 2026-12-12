@@ -92,7 +92,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   <section class="card" id="talk" hidden>
     <h2>Разговор с <span id="tName"></span></h2>
     <div id="tLog"></div>
-    <form id="tForm"><input id="tIn" placeholder="Напиши жителю…" maxlength="300" autocomplete="off"><button aria-label="Отправить">↑</button></form>
+    <form id="tForm"><input id="tIn" placeholder="Спроси эту Sasha…" maxlength="300" autocomplete="off"><button aria-label="Отправить">↑</button></form>
     <div class="tools"><button id="tPlan" type="button">Новый план с ИИ</button></div>
     <p class="note" id="tNote"></p>
   </section>
@@ -126,25 +126,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const LOC={
- home_a:{n:'Дом Mia',t:'house',c:0xf2a65a},home_b:{n:'Дом Leo',t:'house',c:0xe9d27a},
- home_v:{n:'Дом Nora',t:'house',c:0x9cc7e8},home_g:{n:'Дом Kai',t:'house',c:0xb7a3e0},
- home_d:{n:'Дом Zara',t:'house',c:0xf0a7b6},home_e:{n:'Дом Theo',t:'house',c:0xd8d8d0},
+ home_a:{n:'Дом Sasha',t:'house',c:0xf2a65a},home_b:{n:'Соседний дом',t:'house',c:0xe9d27a},
+ home_v:{n:'Соседний дом',t:'house',c:0x9cc7e8},home_g:{n:'Соседний дом',t:'house',c:0xb7a3e0},
+ home_d:{n:'Соседний дом',t:'house',c:0xf0a7b6},home_e:{n:'Соседний дом',t:'house',c:0xd8d8d0},
  cafe:{n:'Кафе «Каштан»',t:'cafe',c:0xf6e2c4},library:{n:'Библиотека',t:'library',c:0xc9b79c},
- workshop:{n:'Мастерская',t:'workshop',c:0x9aa7a0},hall:{n:'Ратуша',t:'hall',c:0xf3efe6},
+ workshop:{n:'Спортзал',t:'workshop',c:0x9aa7a0},hall:{n:'Офис',t:'hall',c:0xf3efe6},
  market:{n:'Рынок',t:'market',open:1},park:{n:'Парк',t:'park',open:1},
- garden:{n:'Огород',t:'garden',open:1},pond:{n:'Пруд',t:'pond',open:1},
+ garden:{n:'Сад',t:'garden',open:1},pond:{n:'Пруд',t:'pond',open:1},
  forest:{n:'Сквер',t:'forest',open:1},forest2:{n:'Липовый сквер',t:'forest',open:1}
 };
 const LAYOUT=['home_a','cafe','home_b','forest','library','park','market','home_v','home_g','hall','pond','workshop','forest2','home_d','home_e','garden'];
 LAYOUT.forEach((k,i)=>{const bx=i%4,bz=i/4|0;Object.assign(LOC[k],{x:W(bx*5+2.5),z:W(bz*5+2.5)})});
 
 const PEOPLE=[
- {name:'Mia',role:'художница',col:'#e8553e',home:'home_a',plan:[[0,'home_a','спит','Снится море цвета ультрамарин.'],[8,'cafe','завтракает','Капучино и набросок в блокноте.'],[9,'park','рисует пейзаж','Свет сегодня мягкий, надо успеть.'],[13,'cafe','обедает','Интересно, купит ли кто-то картину.'],[14,'workshop','делает рамы','Дуб или сосна?'],[17,'market','покупает краски','Кончается охра.'],[19,'pond','гуляет у пруда','Закат отражается в воде.'],[21,'home_a','спит','Завтра начну новый холст.']]},
- {name:'Leo',role:'пекарь',col:'#f2b134',home:'home_b',plan:[[0,'home_b','спит','Тесто подходит.'],[5,'cafe','печёт хлеб','Корочка должна хрустеть.'],[11,'market','закупает муку','Мука подорожала.'],[12,'cafe','обслуживает гостей','Все любят мои булочки.'],[18,'hall','на собрании','Предложу ярмарку выпечки.'],[19,'cafe','убирает кафе','Завтра испеку пирог с вишней.'],[21,'home_b','спит','Будильник на 4:30.']]},
- {name:'Nora',role:'библиотекарь',col:'#3a7bd5',home:'home_v',plan:[[0,'home_v','спит','Тишина.'],[7,'cafe','пьёт чай','Чай с чабрецом.'],[8,'library','выдаёт книги','Кто-то опять не вернул Толстого.'],[12,'park','читает на скамейке','Хорошая глава.'],[13,'library','разбирает архив','Нашла старую карту городка!'],[18,'hall','на собрании','Нам нужен читальный зал.'],[19,'market','покупает яблоки','Самые красные — у Zara.'],[20,'home_v','спит','Ещё одну страницу и спать.']]},
- {name:'Kai',role:'программист',col:'#8e5bd6',home:'home_g',plan:[[0,'home_g','спит','Сплю до десяти.'],[10,'cafe','пьёт кофе','Двойной эспрессо.'],[11,'library','пишет код','Почему тест падает только по вторникам?'],[15,'workshop','чинит робота','Робот-садовник почти готов.'],[18,'hall','на собрании','Можно автоматизировать полив.'],[19,'cafe','спорит об ИИ','Агенты скоро будут жить сами.'],[23,'home_g','спит','Один коммит и спать.']]},
- {name:'Zara',role:'садовница',col:'#3faa5b',home:'home_d',plan:[[0,'home_d','спит','Пусть ночью будет дождь.'],[6,'garden','поливает грядки','Кабачки растут на глазах.'],[10,'market','продаёт овощи','Помидоры разлетаются.'],[14,'park','ухаживает за клумбами','Посажу астры.'],[17,'garden','собирает урожай','Корзина полная.'],[20,'cafe','ужинает','Заслуженный отдых.'],[22,'home_d','спит','Завтра рано вставать.']]},
- {name:'Theo',role:'мэр',col:'#2f4858',home:'home_e',plan:[[0,'home_e','спит','Бюджет сойдётся.'],[7,'park','делает пробежку','Три круга вокруг парка.'],[8,'hall','работает в ратуше','Нужен новый фонарь на улице.'],[12,'cafe','обедает','Узнаю, что говорят жители.'],[13,'hall','принимает жителей','Каждый голос важен.'],[18,'hall','ведёт собрание','Сегодня голосуем за ярмарку.'],[19,'market','гуляет по рынку','Город живёт.'],[21,'home_e','спит','Хороший был день.']]}
+ {name:'Product Sasha',role:'Product Owner, Cards & Lending',col:'#c96442',home:'home_a',plan:[[0,'home_a','спит','Во сне расставляю приоритеты.'],[8,'cafe','пьёт флэт уайт','Сначала кофе, потом приоритеты.'],[9,'hall','ведёт дейли','Кто блокирован?'],[11,'hall','грумит бэклог','Это точно P0?'],[13,'cafe','обедает со стейкхолдерами','Надо выровнять ожидания.'],[14,'hall','пишет PRD','Проблема важнее решения.'],[18,'hall','на синке всех Sasha','Что мы сегодня выпустили?'],[19,'park','гуляет без телефона','Пусть мысли отстоятся.'],[22,'home_a','спит','Завтра релиз, всё будет хорошо.']]},
+ {name:'Analyst Sasha',role:'бизнес-аналитик',col:'#3a7bd5',home:'home_a',plan:[[0,'home_a','спит','Сон — тоже требование.'],[7,'cafe','завтракает с ноутбуком','Сегодня распишу весь процесс.'],[9,'library','разбирает требования','Где здесь граничные случаи?'],[12,'hall','созванивается с разработкой','Нужна схема процесса.'],[14,'library','пишет задачи в ADO','Критерии приёмки — наше всё.'],[17,'market','покупает продукты','Список уже составлен.'],[18,'hall','на синке всех Sasha','Покажу, где риски.'],[20,'home_a','спит','Всё сходится.']]},
+ {name:'Sporty Sasha',role:'спортсменка',col:'#2fa36b',home:'home_a',plan:[[0,'home_a','спит','Восстановление — часть тренировки.'],[6,'park','бегает утром','Ещё один круг!'],[7,'workshop','делает силовую','Три подхода, без пропусков.'],[9,'cafe','ест протеиновый завтрак','Белок сам себя не съест.'],[12,'pond','тянется у воды','Дышим глубже.'],[17,'workshop','занимается на вечернем классе','Сегодня личный рекорд?'],[19,'garden','восстанавливается','Тело говорит спасибо.'],[21,'home_a','спит','Ранний подъём завтра.']]},
+ {name:'Organized Sasha',role:'планировщица',col:'#8e5bd6',home:'home_a',plan:[[0,'home_a','спит','Будильник стоит на 6:45.'],[7,'cafe','планирует день','Три главных дела на сегодня.'],[9,'hall','разбирает почту','Inbox zero достижим.'],[12,'market','закрывает бытовые дела','Оплатить, забрать, отправить.'],[15,'library','обновляет таблицу задач','Зачёркивать — лучшее чувство.'],[18,'hall','на синке всех Sasha','Кто что берёт на завтра?'],[19,'cafe','подводит итоги дня','Неплохо, очень неплохо.'],[21,'home_a','спит','Календарь на завтра готов.']]},
+ {name:'Explorer Sasha',role:'путешественница',col:'#e8a23a',home:'home_a',plan:[[0,'home_a','спит','Снятся новые города.'],[9,'pond','гуляет у пруда','Куда поехать в следующий раз?'],[11,'market','ищет что-то новое','Вот это я ещё не пробовала.'],[13,'cafe','пробует новое блюдо','Острое — значит, правильное.'],[15,'forest','исследует сквер','Здесь есть тропинка, которой я не знала.'],[18,'hall','на синке всех Sasha','Предлагаю выходные за городом.'],[19,'park','смотрит закат','Небо сегодня как на Бали.'],[23,'home_a','спит','Надо купить билеты на концерт.']]},
+ {name:'Curious Sasha',role:'будущий Senior PM',col:'#2f4858',home:'home_a',plan:[[0,'home_a','спит','Мозг раскладывает знания по полкам.'],[7,'library','читает о продукте','Как думает Senior PM?'],[10,'forest2','слушает подкаст','Отличная мысль про метрики.'],[13,'cafe','обедает','Записать идею, пока не забыла.'],[14,'library','проходит курс','Ещё один модуль.'],[18,'hall','на синке всех Sasha','Предложу эксперимент.'],[19,'garden','размышляет в саду','Чему я научилась сегодня?'],[22,'home_a','спит','Завтра попробую новое.']]}
 ];
 
 /* ---------- three ---------- */
@@ -288,13 +288,14 @@ function moveCars(dt){for(const c of cars){if(c.moving){c.t+=c.dir*dt*3;if(c.t>H
 const agents=[];
 const ring=mesh(new THREE.TorusGeometry(0.55,0.07,6,24),M(0xffffff),0,0.08,0);ring.rotation.x=Math.PI/2;ring.visible=false;ring.castShadow=false;
 function spot(k){const L=LOC[k];return L.open?new THREE.Vector3(L.x+(Math.random()-.5)*5,0,L.z+(Math.random()-.5)*5):new THREE.Vector3(L.x+(Math.random()-.5)*4,0,L.z+2.9+Math.random()*0.8)}
+const hairMat=M(0x3b2a22);
 function addAgent(p){
   const g=new THREE.Group();g.scale.setScalar(1.5);scene.add(g);
   const m=M(new THREE.Color(p.col));
   const body=mesh(new THREE.CylinderGeometry(0.26,0.34,0.7,10),m,0,0.35,0,g);
   const head=mesh(new THREE.SphereGeometry(0.24,12,10),M(0xf5d0b0),0,0.95,0,g);
-  mesh(new THREE.SphereGeometry(0.25,12,6,0,Math.PI*2,0,1.3),m,0,1.02,0,g);
-  const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=p.name;$('#labels').append(lab);
+  mesh(new THREE.SphereGeometry(0.255,12,6,0,Math.PI*2,0,1.3),hairMat,0,1.02,0,g);mesh(new THREE.SphereGeometry(0.13,10,8),hairMat,0,0.92,-0.24,g);
+  const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=p.name.replace(/ Sasha$/,'');$('#labels').append(lab);
   const a=Object.assign({},p,{talk:[],say:'',sayUntil:0,g,lab,bub:lab.querySelector('.bub'),mode:'stay',path:[],mem:[],lane:(Math.random()-.5)*0.6,chat:0,cool:{},at:p.plan[0][1],goal:null,phase:Math.random()*6});
   const s=spot(a.at);g.position.copy(s);g.traverse(o=>o.userData.agent=a);
   agents.push(a);return a;
@@ -326,13 +327,14 @@ const SPEED=1;
 
 /* ---------- talk ---------- */
 const TOPICS=[
- (a,b)=>[`Привет, ${b.name}! Чем занят(а)?`,`${cap(b.act)}. А ты как?`],
- (a,b)=>[`Придёшь вечером на собрание в ратуше?`,`Конечно! Хочу кое-что предложить.`],
- (a,b)=>[`Пробовал(а) новые булочки Leo?`,b.name=='Leo'?'Ха, я их и пеку!':'Да, с корицей — лучшие!'],
- (a,b)=>[`Говорят, Kai собирает робота-садовника.`,`Только бы он не полил библиотеку.`],
- (a,b)=>[`${tod()}, правда?`,`Да, отличный день для прогулки.`],
- (a,b)=>[`Что думаешь про ярмарку на площади?`,`Отличная идея, я в деле.`],
- (a,b)=>[`Nora нашла в архиве старую карту городка!`,`Ого, надо посмотреть.`]
+ (a,b)=>[`${b.name}, чем ты сейчас занята?`,`${cap(b.act)}. А ты?`],
+ (a,b)=>[`Нам точно нужна ещё одна встреча сегодня?`,`Если без повестки — точно нет.`],
+ (a,b)=>[`Утренняя пробежка была отличной, правда?`,b.name=='Sporty Sasha'?'Это всё я, не благодари.':'Ноги до сих пор помнят.'],
+ (a,b)=>[`Я переписала бэклог, глянешь?`,`Только после кофе.`],
+ (a,b)=>[`${tod()}, правда?`,`Да, хороший день, чтобы всё успеть.`],
+ (a,b)=>[`Может, на выходных выберемся на концерт?`,`Только если закроем спринт.`],
+ (a,b)=>[`Я прочитала классную статью про продуктовые метрики.`,`Расскажи вечером на синке.`],
+ (a,b)=>[`Мы же одна и та же Sasha, почему мы спорим?`,`Потому что все хотим для неё лучшего.`]
 ];
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const tod=()=>{const h=mins%1440/60;return h<11?'Чудесное утро':h<17?'Тёплый денёк':h<21?'Красивый вечер':'Тихая ночь'};
@@ -355,7 +357,7 @@ function say(a,b,l1,l2,mA,mB){
 let ai=null,aiOn=false,aiBusy=0,aiBlock=0,planned=-1;
 const aiBtn=$('#aiBtn');
 const aiReady=()=>!!ai&&aiOn&&Date.now()>aiBlock;
-const WORLD='Уютный городок с домами под терракотовыми крышами, утопающий в тропической зелени, рассветы здесь нежно-розовые, как на Бали: кремовые и кирпичные дома с черепичными крышами, кафе «Каштан», библиотека с колоннами, мастерская, ратуша с часовой башней и шпилем, рынок, парк с фонтаном, пруд, огород, два сквера; по улицам ездят маленькие машины. Каждый вечер в 18:00 в ратуше собрание.';
+const WORLD='Уютный городок под терракотовыми крышами в тропической зелени, рассветы нежно-розовые, как на Бали. Есть кафе «Каштан», офис с часовой башней, библиотека, спортзал, рынок, парк с фонтаном, пруд, сад и два сквера. Все жители — разные грани одного человека, Sasha: Product Owner в команде Cards & Lending мобильного банка в Дубае, бизнес-аналитик, спортсменка, организатор, путешественница и человек, который растёт к уровню Senior PM. Грани знают, что они — части одной Sasha, по-доброму спорят и договариваются, как ей лучше жить и работать. Говорят о себе в женском роде. Каждый вечер в 18:00 все собираются в офисе на синк.';
 const persona=a=>`${a.name}, ${a.role}. Время ${hhmm(mins)}, день ${Math.floor(mins/1440)+1}. Сейчас: ${a.mode=='walk'?'идёт в «'+LOC[a.goal].n+'»':a.act+' («'+(LOC[a.at]?.n||'')+'»)'}. Мысль: «${a.th||''}». Память, новое сверху: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`;
 async function ask(input,tier='quick',json=true){
   aiBusy++;$('#aiState').hidden=false;
@@ -411,12 +413,12 @@ $('#tForm').onsubmit=async e=>{
   e.preventDefault();const a=sel,q=$('#tIn').value.trim();if(!a||!q||talking||!aiReady())return;
   $('#tIn').value='';a.talk.push({role:'user',content:q});talking=true;renderTalk();
   let msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
-  msgs[0].content=`Ты — житель деревни. ${persona(a)}
-Где живёшь: ${WORLD}
-С тобой заговорил гость деревни. Отвечай от первого лица, по-русски, коротко (1–3 предложения), в своём характере, опираясь на память и занятия. Не говори, что ты ИИ или персонаж.
+  msgs[0].content=`Ты — одна из граней Sasha. ${persona(a)}
+Мир: ${WORLD}
+С тобой говорит сама Sasha, настоящая, которая придумала этот городок. Отвечай ей от первого лица, тепло и по делу, по-русски, коротко (1–3 предложения), в своём характере, опираясь на память и занятия. Не говори, что ты ИИ.
 
-Гость: ${msgs[0].content}`;
-  try{const r=String(await ask(msgs,'default',false)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});a.say=r;a.sayUntil=performance.now()+8000;remember(a,`Гость спросил: «${q.slice(0,80)}»`)}
+Sasha: ${msgs[0].content}`;
+  try{const r=String(await ask(msgs,'default',false)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});a.say=r;a.sayUntil=performance.now()+8000;remember(a,`Sasha спросила: «${q.slice(0,80)}»`)}
   catch(err){a.talk.pop();$('#tIn').value=q}
   talking=false;if(sel==a)renderTalk();
 };
@@ -478,7 +480,7 @@ feed('Городок просыпается');
 let last=performance.now(),uiT=0,lastHour=-1;const v=new THREE.Vector3();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;const dm=dt*speed;mins+=dm;
-  const hr=Math.floor(mins/60);if(hr!=lastHour){lastHour=hr;if(hr%24==18)feed('В ратуше начинается вечернее собрание');if(hr%24==0&&aiReady())replanAll()}
+  const hr=Math.floor(mins/60);if(hr!=lastHour){lastHour=hr;if(hr%24==18)feed('В офисе начинается вечерний синк всех Sasha');if(hr%24==0&&aiReady())replanAll()}
   for(const a of agents){
     const e=entry(a);if(e[1]!=a.goal&&a.mode!='chat')goTo(a,e);
     if(a.mode!='chat')a.bub.textContent=a.sayUntil>now?a.say:'';
