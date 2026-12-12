@@ -77,7 +77,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 select{font:inherit;font-weight:500;border:0;background:transparent;color:var(--ink);min-height:40px;padding:0 8px;border-radius:999px;cursor:pointer;max-width:230px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .plain{list-style:none;padding:0;margin:0}
-#cal li,#hist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
+#cal li,#drive li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cal li:last-child{border:0}
 #cal small,#hist small{display:block;color:var(--mute);font-size:12px}
 #scene ol{padding-left:0;list-style:none;margin:8px 0 0}
 #scene li{font-size:14px;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--mute)}
@@ -134,16 +134,18 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
     <div id="scene"></div>
   </section>
   <section class="card">
-    <h2>Календарь Тима</h2>
-    <ul id="cal" class="plain"><li class="mute">Пока пусто. Записи ставит только Тим.</li></ul>
+    <h2>Календарь</h2>
+    <ul id="cal" class="plain"><li class="mute">Пока пусто.</li></ul>
   </section>
   <section>
     <h2>Жизнь города</h2>
-    <label class="mute chk"><input type="checkbox" id="auto" checked> Жители общаются сами</label>
+    <label class="mute chk"><input type="checkbox" id="auto" checked> Жители живут сами</label>
     <p class="note" id="lifeNote"></p>
-    <div class="tools"><button id="nextScene" type="button">Следующая сценка</button><button id="resetTown" type="button">Начать историю заново</button></div>
-    <h2 style="margin-top:14px">История</h2>
-    <ul id="hist" class="plain"><li class="mute">Пока ничего не произошло.</li></ul>
+    <div class="tools"><button id="nextScene" type="button">Дать ход следующему</button><button id="resetTown" type="button">Начать город заново</button></div>
+  </section>
+  <section class="card">
+    <h2>Папка на Drive · Agent city</h2>
+    <ul id="drive" class="plain"></ul>
   </section>
   <section>
     <h2>Жители</h2>
@@ -165,12 +167,12 @@ const DAYS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DAYF=['воскр�
 const RULES='Все говорят коротко, тепло и по делу, без воды, без «GPT-тона», без нотаций. Работа и личное разделены рекой: личные запросы идут через Мэра Марка, рабочие — через Управляющую Еву. Календарь и записи ведёт только Тим: никто другой сам не записывает и не ставит в календарь; если нужно время, визит или тренировка, житель передаёт это Тиму (идёт к Башне планов или отправляет записку), Тим записывает и отвечает «Готово». Воскресенье святое: в воскресенье никто не работает.';
 
 /* ---------- grid: 7×4 blocks, river between personal (left) and work (right) ---------- */
-const S=2,NX=36,NZ=21,RC=20,GAP=3.4;
-const Wx=c=>c*S+(c>RC?GAP:c==RC?GAP/2:0)-((NX-1)*S+GAP)/2,Wz=c=>c*S-(NZ-1)*S/2;
+const S=2,NX=36,RC=20,GAP=3.4;let NZ=21;
+const Wx=c=>c*S+(c>RC?GAP:c==RC?GAP/2:0)-((NX-1)*S+GAP)/2,Wz=c=>c*S-20;
 const isRoad=(x,z)=>x>=0&&z>=0&&x<NX&&z<NZ&&(z%5==0||(x%5==0&&x!=RC));
 const BX=b=>Wx(b*5+2.5),BZ=b=>Wz(b*5+2.5);
 
-const QN={sasha:'Все Саши',personal:'Личный квартал',clinic:'Клиника',gym:'Спортзал',salon:'Салон',rest:'Отдых и быт',work:'Рабочий квартал',career:'Карьера · AI PM'};
+const QN={new:'Новые районы',sasha:'Все Саши',personal:'Личный квартал',clinic:'Клиника',gym:'Спортзал',salon:'Салон',rest:'Отдых и быт',work:'Рабочий квартал',career:'Карьера · AI PM'};
 const LOC={};
 [['home','Дом Саши','home',0,2,0,'personal'],['townhall','Ратуша','townhall',1,1,0,'personal'],['tower','Башня планов','tower',2,1,0,'personal'],
  ['post','Почта','post',1,2,-1,'personal'],['kiosk','Киоск','kiosk',1,2,1,'personal'],['bank','Банк','bank',2,2,0,'personal'],
@@ -259,38 +261,45 @@ const mats={slabSide:M(0xefe0c8),walk:M(0xeee3d0),grass:M(0x8fbf6a),road:M(0x8c8
  stone:M(0xd9ccb4),iron:M(0x6a5c50),dark:M(0x3d3a36),rose:M(0xe8a09a),green:M(0x3f9a6a),red:M(0xd64545),yellow:M(0xf2c12e),blue:M(0x4f7fb8),skin:M(0xf2cfae)};
 const winMat=new THREE.MeshLambertMaterial({color:0x7a8a92,emissive:0xffc06a,emissiveIntensity:0});
 const bulbMat=new THREE.MeshBasicMaterial({color:0x555555});
-function mesh(g,m,x,y,z,p=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+let curP=scene;
+function mesh(g,m,x,y,z,p=curP){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
 const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n),Ic=(r,d=1)=>new THREE.IcosahedronGeometry(r,d);
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
-/* slab, river, roads */
-const X0=Wx(0),X1=Wx(NX-1),Z0=Wz(0),Z1=Wz(NZ-1),rL=BX(3)+4.25,rR=BX(4)-4.25;
-mesh(B(X1-X0+5,4,Z1-Z0+5),mats.slabSide,0,-2,0);
-mesh(B(rL-X0+1,0.06,Z1-Z0+1),mats.road,(X0-1+rL)/2,0.03,0).castShadow=false;
-mesh(B(X1+1-rR,0.06,Z1-Z0+1),mats.road,(X1+1+rR)/2,0.03,0).castShadow=false;
-mesh(B(rR-rL,0.1,Z1-Z0+2.4),mats.water,(rL+rR)/2,-0.02,0).castShadow=false;
-for(const s of[rL,rR])mesh(B(0.25,0.3,Z1-Z0+1),mats.stone,s,0.12,0);
-for(let j=0;j<NZ;j+=5){const z=Wz(j);mesh(B(rR-rL+0.6,0.12,1.9),mats.road,(rL+rR)/2,0.1,z).castShadow=false;for(const s of[-1,1])mesh(B(rR-rL+0.6,0.32,0.1),mats.white,(rL+rR)/2,0.3,z+s*0.95)}
-for(let bx=0;bx<7;bx++)for(let bz=0;bz<4;bz++){const x=BX(bx),z=BZ(bz);
-  mesh(B(8.3,0.22,8.3),mats.walk,x,0.11,z).castShadow=false;mesh(B(7.3,0.06,7.3),mats.grass,x,0.24,z).castShadow=false}
-const zebra=B(0.22,0.02,1.2);
-for(let i=0;i<NX;i+=5)if(i!=RC)for(let j=0;j<NZ;j+=5){const cx=Wx(i),cz=Wz(j);
-  for(const s of[-1,1])for(let k=-2;k<=2;k++){if(cz+s*2>Z0&&cz+s*2<Z1)mesh(zebra,mats.white,cx+k*0.34,0.07,cz+s*1.75).castShadow=false;
-    if(cx+s*2>X0&&cx+s*2<X1&&!(s>0&&i==RC-5)&&!(s<0&&i==RC+5)){const m=mesh(zebra,mats.white,cx+s*1.75,0.07,cz+k*0.34);m.rotation.y=Math.PI/2;m.castShadow=false}}}
+/* slab, river, roads — rebuilt whenever the town grows a new row */
+let Z0,Z1,zMid=0,groundG=null;
+const X0=Wx(0),X1=Wx(NX-1),rL=BX(3)+4.25,rR=BX(4)-4.25,zebra=B(0.22,0.02,1.2);
 function lamp(x,z){mesh(Cy(0.04,0.06,2.4,6),mats.white,x,1.4,z);mesh(B(0.5,0.06,0.12),mats.white,x+0.2,2.6,z);mesh(B(0.2,0.1,0.14),bulbMat,x+0.4,2.54,z).castShadow=false}
-for(let i=0;i<NX;i+=5)if(i!=RC)for(let j=0;j<NZ;j+=5)lamp(Wx(i)+1.1,Wz(j)+1.1);
+function buildGround(){
+  if(groundG)scene.remove(groundG);groundG=new THREE.Group();scene.add(groundG);const prev=curP;curP=groundG;
+  Z0=Wz(0);Z1=Wz(NZ-1);zMid=(Z0+Z1)/2;const zl=Z1-Z0;
+  mesh(B(X1-X0+5,4,zl+5),mats.slabSide,0,-2,zMid);
+  mesh(B(rL-X0+1,0.06,zl+1),mats.road,(X0-1+rL)/2,0.03,zMid).castShadow=false;
+  mesh(B(X1+1-rR,0.06,zl+1),mats.road,(X1+1+rR)/2,0.03,zMid).castShadow=false;
+  mesh(B(rR-rL,0.1,zl+2.4),mats.water,(rL+rR)/2,-0.02,zMid).castShadow=false;
+  for(const s of[rL,rR])mesh(B(0.25,0.3,zl+1),mats.stone,s,0.12,zMid);
+  for(let j=0;j<NZ;j+=5){const z=Wz(j);mesh(B(rR-rL+0.6,0.12,1.9),mats.road,(rL+rR)/2,0.1,z).castShadow=false;for(const s of[-1,1])mesh(B(rR-rL+0.6,0.32,0.1),mats.white,(rL+rR)/2,0.3,z+s*0.95)}
+  for(let bx=0;bx<7;bx++)for(let bz=0;bz<(NZ-1)/5;bz++){const x=BX(bx),z=BZ(bz);
+    mesh(B(8.3,0.22,8.3),mats.walk,x,0.11,z).castShadow=false;mesh(B(7.3,0.06,7.3),mats.grass,x,0.24,z).castShadow=false}
+  for(let i=0;i<NX;i+=5)if(i!=RC)for(let j=0;j<NZ;j+=5){const cx=Wx(i),cz=Wz(j);
+    for(const s of[-1,1])for(let k=-2;k<=2;k++){if(cz+s*2>Z0&&cz+s*2<Z1)mesh(zebra,mats.white,cx+k*0.34,0.07,cz+s*1.75).castShadow=false;
+      if(cx+s*2>X0&&cx+s*2<X1&&!(s>0&&i==RC-5)&&!(s<0&&i==RC+5)){const m=mesh(zebra,mats.white,cx+s*1.75,0.07,cz+k*0.34);m.rotation.y=Math.PI/2;m.castShadow=false}}
+    lamp(cx+1.1,cz+1.1)}
+  curP=prev;const ext=Math.max(30,zl/2+12);Object.assign(sun.shadow.camera,{top:ext,bottom:-ext});sun.shadow.camera.updateProjectionMatrix();sun.target.position.set(0,0,zMid);
+}
+buildGround();
 
 /* greenery & props */
 function tree(x,z,s=1){mesh(Cy(0.1*s,0.14*s,1.2*s,6),mats.trunk,x,0.6*s+0.25,z);const n=5+(Math.random()*3|0);
   for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i?0.45*s:0;mesh(Ic(rnd(0.45,0.62)*s),pick([mats.t1,mats.t2,mats.t3]),x+Math.cos(a)*r,(1.55+rnd(-.15,.35))*s+0.25,z+Math.sin(a)*r)}
   mesh(Ic(0.5*s),mats.t3,x,2.15*s+0.25,z)}
 function bush(x,z,s=1){mesh(Ic(0.42*s),pick([mats.bush,mats.t2]),x,0.45*s,z)}
-function bench(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0.27,z);g.rotation.y=ry;scene.add(g);mesh(B(1.4,0.1,0.45),mats.white,0,0.45,0,g);mesh(B(1.4,0.4,0.08),mats.white,0,0.7,-0.2,g);for(const s of[-0.6,0.6])mesh(B(0.08,0.45,0.4),mats.iron,s,0.22,0,g)}
+function bench(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0.27,z);g.rotation.y=ry;curP.add(g);mesh(B(1.4,0.1,0.45),mats.white,0,0.45,0,g);mesh(B(1.4,0.4,0.08),mats.white,0,0.7,-0.2,g);for(const s of[-0.6,0.6])mesh(B(0.08,0.45,0.4),mats.iron,s,0.22,0,g)}
 const frameG=B(0.62,0.82,0.06),glassG=B(0.46,0.66,0.08);
 function win(g,x,y,z,ry){const f=mesh(frameG,mats.white,x,y,z,g);f.rotation.y=ry;const q=mesh(glassG,winMat,x,y,z,g);q.rotation.y=ry;q.castShadow=false}
 function house(x,z,o){
   const {w=4.6,d=4,fl=2,wall=mats.cream,roof=mats.roof,hip=1,dorm=1,flat=0,tower=0}=o||{};
-  const g=new THREE.Group();g.position.set(x,0.27,z);scene.add(g);
+  const g=new THREE.Group();g.position.set(x,0.27,z);curP.add(g);
   const fh=1.15,h=fl*fh+0.3;
   mesh(B(w,h,d),wall,0,h/2,0,g);mesh(B(w+0.12,0.3,d+0.12),mats.white,0,0.15,0,g);
   for(let f=1;f<fl;f++)mesh(B(w+0.06,0.08,d+0.06),mats.white,0,0.3+f*fh,0,g);
@@ -314,7 +323,7 @@ function house(x,z,o){
   g.userData={h,d,w};return g;
 }
 function sign(g,y,z,mat,w=1.6){mesh(B(w,0.5,0.1),mat,0,y,z,g)}
-function kioskBox(x,z,col,w=2.2){const g=new THREE.Group();g.position.set(x,0.27,z);scene.add(g);mesh(B(w,1.6,1.6),mats.cream,0,0.8,0,g);
+function kioskBox(x,z,col,w=2.2){const g=new THREE.Group();g.position.set(x,0.27,z);curP.add(g);mesh(B(w,1.6,1.6),mats.cream,0,0.8,0,g);
   mesh(B(w*0.7,0.6,0.08),winMat,0,1.05,0.82,g);for(let s=0;s<4;s++){const st=mesh(B(w/4,0.07,0.9),s%2?mats.white:col,-w*3/8+s*w/4,1.8,0.95,g);st.rotation.x=0.3}
   mesh(B(w+0.2,0.15,1.8),mats.white,0,1.66,0,g);return g}
 const parked=[];
@@ -365,14 +374,17 @@ const BUILD={
  postoffice:L=>{house(L.x,L.z-0.7,{w:5.8,d:4.2,fl:2,wall:mats.brick,hip:1});mesh(B(0.45,0.8,0.4),mats.blue,L.x+2.6,0.7,L.z+2)},
  career:L=>{const g=house(L.x,L.z-0.8,{w:5.4,d:4.2,fl:3,wall:mats.white,flat:1,dorm:0});const{h,d}=g.userData;mesh(B(3.4,0.45,0.1),mats.blue,0,h-0.4,d/2+0.08,g);tree(L.x-3,L.z+2.9,0.7)},
  gallery:L=>{const g=house(L.x,L.z-0.7,{w:3.2,d:3.6,fl:2,wall:mats.cream,flat:1,dorm:0});[0xe2652a,0x4f7fb8].forEach((c,i)=>{mesh(B(0.8,0.6,0.06),mats.white,-0.8+i*1.6,0.9,g.userData.d/2+0.05,g);mesh(B(0.6,0.42,0.08),M(c),-0.8+i*1.6,0.9,g.userData.d/2+0.06,g)})},
+ custom:L=>{const st=L.style||{},g=house(L.x,L.z-0.7,{w:Math.min(L.w-0.4,st.w||3.2),d:3.6,fl:st.fl||2,wall:mats[st.wall]||mats.cream,roof:mats[st.roof]||mats.roof,hip:st.hip??1,flat:st.flat||0,dorm:0});if(st.sign)mesh(B(1.2,0.4,0.08),M(st.sign),0,1.9,g.userData.d/2+0.06,g)},
  newsstand:L=>{kioskBox(L.x,L.z-0.4,mats.blue,2.2);for(let i=0;i<3;i++)mesh(B(0.5,0.02,0.36),mats.white,L.x-0.6+i*0.6,1.0,L.z+0.55)}
 };
 let radioLight=null;
-function car(col){const g=new THREE.Group();scene.add(g);const c=M(col??pick([0xc94a2a,0xf6efe2,0x7d8c95,0xe2a33a,0x3d4f5c,0xb8b0a0]));
+function car(col){const g=new THREE.Group();curP.add(g);const c=M(col??pick([0xc94a2a,0xf6efe2,0x7d8c95,0xe2a33a,0x3d4f5c,0xb8b0a0]));
   mesh(B(0.62,0.3,1.25),c,0,0.3,0,g);mesh(B(0.54,0.24,0.68),c,0,0.56,-0.05,g);const gl=mesh(B(0.56,0.18,0.7),winMat,0,0.56,-0.05,g);gl.scale.set(1.01,0.9,0.9);
   for(const[a,b]of[[0.3,0.4],[-0.3,0.4],[0.3,-0.4],[-0.3,-0.4]])mesh(Cy(0.14,0.14,0.1,10),mats.dark,a,0.14,b,g).rotation.z=Math.PI/2;return g}
 const hit=[];
-for(const L of Object.values(LOC)){BUILD[L.t](L);const hb=new THREE.Mesh(B(L.w,5,L.d),new THREE.MeshBasicMaterial());hb.visible=false;hb.position.set(L.x,2.5,L.z+L.hz);hb.userData.loc=L.k;scene.add(hb);hit.push(hb)}
+function buildLoc(L){L.grp=new THREE.Group();scene.add(L.grp);curP=L.grp;(BUILD[L.t]||BUILD.custom)(L);curP=scene;
+  const hb=new THREE.Mesh(B(L.w,5,L.d),new THREE.MeshBasicMaterial());hb.visible=false;hb.position.set(L.x,2.5,L.z+L.hz);hb.userData.loc=L.k;scene.add(hb);hit.push(hb);L.hb=hb}
+for(const L of Object.values(LOC))buildLoc(L);
 const cars=[];
 for(let i=0;i<14;i++){const g=car(),dir=pick([-1,1]),alongX=Math.random()<.55;
   const line=alongX?Wz(pick([0,5,10,15,20])):Wx(pick([0,5,10,15,25,30,35]));cars.push({g,line,dir,alongX,t:alongX?rnd(X0,X1):rnd(Z0,Z1),lane:dir*0.45})}
@@ -399,31 +411,32 @@ function addProp(g,p,m){const [k,c]=p.split(':'),cm=c?M(new THREE.Color(c)):null
  case'gift':mesh(B(0.24,0.24,0.24),mats.red,0.3,0.5,0.18,g);mesh(B(0.26,0.05,0.07),mats.yellow,0.3,0.62,0.18,g);break;
  case'camera':mesh(B(0.24,0.16,0.12),mats.dark,0,0.62,0.3,g);mesh(Cy(0.05,0.05,0.08,8),mats.dark,0,0.62,0.4,g).rotation.x=Math.PI/2;break}}
 const GOLD=137.508;let ci=0;
-R.forEach(([id,n,r,l,h,hs,p,ch,f,col,sch])=>{
-  const sasha=id.startsWith('sasha'),color=col||`hsl(${(ci++*GOLD+20)%360},48%,${ci%2?50:42}%)`;
+function makeAgent(o){
+  const{id,n,r,l,h=0,hs=0,p='',ch='',col}=o,sasha=id.startsWith('sasha'),color=col||`hsl(${(ci++*GOLD+20)%360},48%,${ci%2?50:42}%)`;
   const g=new THREE.Group();g.scale.setScalar(1.5);scene.add(g);
-  const m=M(new THREE.Color(color)),hm=hairMats[h];
+  const m=M(new THREE.Color(color)),hm=hairMats[h%hairMats.length];
   mesh(Cy(0.26,0.34,0.7,12),m,0,0.35,0,g);mesh(new THREE.SphereGeometry(0.24,14,10),mats.skin,0,0.95,0,g);
   mesh(new THREE.SphereGeometry(0.255,14,7,0,Math.PI*2,0,1.3),hm,0,1.02,0,g);
   if(hs==1)mesh(new THREE.SphereGeometry(0.12,10,8),hm,0,1.27,-0.05,g);
   if(hs==2)mesh(new THREE.SphereGeometry(0.13,10,8),hm,0,0.92,-0.24,g);
   if(hs==3)mesh(B(0.44,0.42,0.14),hm,0,0.84,-0.17,g);
-  addProp(g,p,m);
+  if(p)addProp(g,p,m);
   const lab=document.createElement('div');lab.className='lab';lab.innerHTML='<span class="bub"></span><span class="nm"></span>';lab.querySelector('.nm').textContent=n;$('#labels').append(lab);
-  const a={id,n,r,l,ch,f,col:color,sasha,q:sasha?'sasha':LOC[l].q,g,lab,bub:lab.querySelector('.bub'),path:[],mode:'stay',shown:true,talk:[],mem:[],say:'',bt:0,lane:rnd(-0.3,0.3),phase:rnd(0,6),busy:0,arrive:null};
-  a.nm=lab.querySelector('.nm');g.traverse(o=>o.userData.agent=a);g.visible=a.shown;A[id]=a;agents.push(a);
-});
+  const a={id,n,r,l,ch,col:color,h,hs,p,sasha,q:sasha?'sasha':(LOC[l]?LOC[l].q:'new'),g,lab,bub:lab.querySelector('.bub'),path:[],mode:'stay',shown:true,talk:[],mem:[],say:'',bt:0,lane:rnd(-0.3,0.3),phase:rnd(0,6),busy:0,arrive:null,at:l,doing:'',thought:''};
+  a.nm=lab.querySelector('.nm');g.traverse(o=>o.userData.agent=a);A[id]=a;agents.push(a);return a}
+R.forEach(([id,n,r,l,h,hs,p,ch,f,col])=>makeAgent({id,n,r,l,h,hs,p,ch,col}));
 // home spots: residents of a place stand in a row in front of it
 const SPOT={};
-for(const L of Object.values(LOC)){const ids=agents.filter(a=>a.l==L.k);const per=Math.max(1,Math.floor((L.w-0.6)/1.05));
+function placeSpots(k){const L=LOC[k];if(!L)return;const ids=agents.filter(a=>a.l==k);const per=Math.max(1,Math.floor((L.w-0.6)/1.05));
   ids.forEach((a,i)=>{const row=i/per|0,col=i%per,inRow=Math.min(per,ids.length-row*per);
-    const open=['taxi','sunday','billboard'].includes(L.t),fz=L.k=='pharmacy'?L.z+2.6:open?L.z+2.9:L.z+3.05;
+    const open=['taxi','sunday','billboard','grove','decor'].includes(L.t),fz=L.k=='pharmacy'?L.z+2.6:open?L.z+2.9:L.z+3.05;
     SPOT[a.id]=new THREE.Vector3(L.x+(col-(inRow-1)/2)*1.05,0.27,fz-row*0.95)})}
-const homeSpot=a=>SPOT[a.id].clone();
+for(const k in LOC)placeSpots(k);
+const homeSpot=a=>(SPOT[a.id]||new THREE.Vector3(0,0.27,0)).clone();
 for(const a of agents)a.g.position.copy(homeSpot(a));
 
 /* ---------- walking ---------- */
-const roads=[];for(let x=0;x<NX;x++)for(let z=0;z<NZ;z++)if(isRoad(x,z))roads.push([x,z]);
+let roads=[];const calcRoads=()=>{roads=[];for(let x=0;x<NX;x++)for(let z=0;z<NZ;z++)if(isRoad(x,z))roads.push([x,z])};calcRoads();
 const near=v=>{let b,bd=1e9;for(const r of roads){const d=(Wx(r[0])-v.x)**2+(Wz(r[1])-v.z)**2;if(d<bd){bd=d;b=r}}return b};
 function bfs(a,b){const K=c=>c[0]+','+c[1],prev=new Map([[K(a),null]]),q=[a];
   while(q.length){const c=q.shift();if(c[0]==b[0]&&c[1]==b[1])break;
@@ -432,7 +445,7 @@ function bfs(a,b){const K=c=>c[0]+','+c[1],prev=new Map([[K(a),null]]),q=[a];
 function walk(a,dst){if(a.arrive){const r=a.arrive;a.arrive=null;r()}return new Promise(res=>{
   const cells=bfs(near(a.g.position),near(dst));
   a.path=cells.map(c=>new THREE.Vector3(Wx(c[0])+a.lane,c[0]==RC?0.16:0.06,Wz(c[1])+a.lane));a.path.push(dst.clone());a.mode='walk';a.arrive=res})}
-const walkTo=(a,locKey)=>{const L=LOC[locKey];return walk(a,new THREE.Vector3(L.x+rnd(-0.8,0.8),0.27,L.z+(L.k=='pharmacy'?2.2:2.5)))};
+const walkTo=(a,locKey)=>{const L=LOC[locKey];if(!L)return Promise.resolve();return walk(a,new THREE.Vector3(L.x+rnd(-0.8,0.8),0.27,L.z+(L.k=='pharmacy'?2.2:2.5)))};
 const walkHome=a=>walk(a,homeSpot(a));
 
 /* ---------- Dubai time & which Sasha is on ---------- */
@@ -455,67 +468,144 @@ const notes=[];const noteGeo=B(0.4,0.03,0.3),noteMat=M(0xffffff);
 function flyNote(from,to){return new Promise(res=>{const m=mesh(noteGeo,noteMat,0,0,0);m.castShadow=true;
   const a=from.g.position.clone().setY(2.6),b=to.g.position.clone().setY(2.6);notes.push({m,a,b,t:0,dur:1.4,res})})}
 
-/* ---------- scenes (written live by the AI from characters, rules and history) ---------- */
-let scene_=null,lastScene=-1e9,realT=0,calendar=[],hist=[],gen=null,lastFail=-1e9,idleT=0;const lastInit={};
-const KEY='agent-town-v2';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({cal:calendar.slice(0,40),hist:hist.slice(0,40),mem:Object.fromEntries(agents.map(a=>[a.id,a.mem.slice(0,12)]))}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;calendar=d.cal||[];hist=d.hist||[];for(const a of agents)a.mem=(d.mem&&d.mem[a.id])||[]}catch(e){}}
-function remember(a,t){a.mem.unshift({t:stamp(),s:String(t).slice(0,140)});a.mem.length=Math.min(a.mem.length,12)}
-function say(a,text,dur=2.8){a.say=text;a.bt=dur;a.bub.textContent=text}
-async function play(sc){
-  if(scene_){scene_.stop=true;await new Promise(r=>{const t=setInterval(()=>{if(!scene_){clearInterval(t);r()}},60)})}
-  scene_={sc,i:-1,who:new Set()};feed(`<b>${esc(sc.t)}</b>`);
-  for(const st of sc.s)for(const x of st)if(A[x])scene_.who.add(x);
-  renderScene();
-  const moved=new Set();let done=0;
-  for(let i=0;i<sc.s.length;i++){if(scene_.stop)break;const st=sc.s[i];scene_.i=i;renderScene();done=i+1;
-    if(st[0]=='>'){await flyNote(A[st[1]],A[st[2]]);continue}
-    if(st[0]=='T'){say(A.tim,`Готово. ${st[1]}.`);calendar.unshift({e:st[1],at:stamp(),sc:sc.t});renderCal();feed(`<b>Тим</b> записал: ${esc(st[1])}`);await wait(2800);continue}
-    const a=A[st[0]];
-    if(st[1][0]=='@'){moved.add(a);await walkTo(a,st[1].slice(1));continue}
-    say(a,st[1]);feed(`<b>${esc(a.n)}</b>: «${esc(st[1])}»`);await wait(Math.min(4200,1600+st[1].length*45));
-  }
-  scene_.i=sc.s.length;renderScene();
-  for(const a of moved)walkHome(a);
-  if(done==sc.s.length){
-    for(const id of scene_.who){const m=sc.mem&&sc.mem[id];remember(A[id],m||sc.sum||sc.t)}
-    hist.unshift({t:sc.t,sum:sc.sum||'',at:stamp()});hist.length=Math.min(hist.length,40);save();renderHist()}
-  scene_=null;lastScene=realT;
+/* ---------- free life: every resident is its own agent ---------- */
+let conv=null,realT=0,calendar=[],thinking=null,lastFail=-1e9,idleT=0,rrList=[];const queue=[],grow=[];
+const KEY='agent-town-v3',DRIVE_FOLDER='1AMMwiGekkkSCo_rMztBq6KiqilpV3vI3';
+const world={rows:0,newLocs:[],gone:[],newPeople:[],left:[],changes:{}};
+let FREE=[];
+function remember(a,t){if(!t)return;a.mem.unshift({t:stamp(),s:String(t).slice(0,160)});a.mem.length=Math.min(a.mem.length,14)}
+function say(a,text,dur=3.2){a.say=text;a.bt=dur;a.bub.textContent=text}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({world,cal:calendar.slice(0,60),people:Object.fromEntries(agents.map(a=>[a.id,{mem:a.mem.slice(0,14),doing:a.doing,thought:a.thought,at:a.at}]))}))}catch(e){}}
+
+/* growing the town */
+function addRow(){const bz=(NZ-1)/5;NZ+=5;buildGround();calcRoads();world.rows++;
+  for(let bx=0;bx<7;bx++)for(const h of[-1,1])FREE.push({x:BX(bx)+h*2.05,z:BZ(bz),w:3.6,side:bx<4?'personal':'work'});
+  const d=document.createElement('div');d.className='dl';d.textContent='Новый район';$('#labels').append(d);DL.push({d,p:new THREE.Vector3(BX(3.5),6.5,BZ(bz))})}
+function takeLot(side){let i=FREE.findIndex(l=>l.side==side);if(i<0)i=0;if(!FREE.length){addRow();i=FREE.findIndex(l=>l.side==side);if(i<0)i=0}return FREE.splice(i,1)[0]}
+const KIND=[[/сад|парк|сквер|лес|роща|огород|поляна|клумб/i,'grove'],[/киоск|ларёк|ларек|лавк|стойк|будк|палатк/i,'kiosk'],[/фонтан|площад/i,'decor']];
+function styleFor(kind){const t=String(kind||'');return{fl:/башн|небоскр|высот/i.test(t)?4:/домик|сарай|будк/i.test(t)?1:pick([2,2,3]),flat:/башн|офис|студи|центр|лаборат|библиот/i.test(t)?1:0,hip:pick([0,1]),
+  wall:pick(['cream','cream2','brick','brick2','white']),roof:pick(['roof','roof2']),sign:pick([0xe2652a,0x4f7fb8,0x3f9a6a,0xf2c12e,0xc96442])}}
+function construct(spec,by,lot,key,style,t){
+  lot=lot||takeLot(by&&by.q=='work'||by&&by.q=='career'?'work':'personal');
+  t=t||(KIND.find(([re])=>re.test(spec.kind+' '+spec.name))||[0,'custom'])[1];
+  const L={k:key||'n'+Date.now().toString(36)+(Math.random()*1e3|0),n:String(spec.name).slice(0,40),t,q:'new',x:lot.x,z:lot.z,w:lot.w,d:7.6,hz:0,style:style||styleFor(spec.kind),why:String(spec.why||'').slice(0,140),by:by?by.n:''};
+  LOC[L.k]=L;buildLoc(L);L.grp.scale.y=0.01;grow.push({g:L.grp,t:0});
+  if(!key)world.newLocs.push({k:L.k,n:L.n,t:L.t,x:L.x,z:L.z,w:L.w,style:L.style,why:L.why,by:L.by});
+  return L}
+function demolish(L,by){if(!L)return;scene.remove(L.grp);scene.remove(L.hb);hit.splice(hit.indexOf(L.hb),1);
+  FREE.push({x:L.x,z:L.z,w:L.w,side:L.x<(rL+rR)/2?'personal':'work'});delete LOC[L.k];world.gone.push(L.k);
+  const homes=Object.values(LOC).filter(x=>!['decor','grove'].includes(x.t));
+  for(const a of agents){if(a.l==L.k){a.l=pick(homes).k;placeSpots(a.l);walkHome(a);world.changes[a.id]={...world.changes[a.id],l:a.l}}if(a.at==L.k)a.at=null}
+  if(selLoc==L.k)selectLoc(null)}
+function settle(o,by,silent){const id=o.id||'r'+Date.now().toString(36)+(Math.random()*1e3|0);const l=LOC[o.l]?o.l:pick(Object.keys(LOC));
+  const a=makeAgent({id,n:String(o.n).slice(0,30),r:String(o.r||'житель').slice(0,60),l,ch:String(o.ch||'').slice(0,300),h:o.h??(Math.random()*7|0),hs:o.hs??(Math.random()*4|0),p:o.p||pick(['','cup','book','bag','paper','glasses','hat'])});
+  if(o.col)a.col=o.col;placeSpots(l);a.g.position.copy(homeSpot(a));rrList.push(a);
+  if(!silent){world.newPeople.push({id,n:a.n,r:a.r,l,ch:a.ch,h:a.h,hs:a.hs,p:a.p,by:by?by.n:''});queue.unshift(a)}
+  return a}
+function evict(a){if(!a)return;scene.remove(a.g);a.lab.remove();agents.splice(agents.indexOf(a),1);delete A[a.id];world.left.push(a.id);rrList=rrList.filter(x=>x!=a);
+  if(sel==a)select(null);const k=a.l;placeSpots(k)}
+
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!d)return;const w=d.world||{};
+  for(let i=0;i<(w.rows||0);i++)addRow();
+  for(const k of w.gone||[])if(LOC[k]){const L=LOC[k];demolish(L);world.gone.pop();world.gone.push(k)}
+  for(const n of w.newLocs||[]){const lot=FREE.find(l=>Math.abs(l.x-n.x)<0.1&&Math.abs(l.z-n.z)<0.1);if(lot)FREE.splice(FREE.indexOf(lot),1);
+    if(!(w.gone||[]).includes(n.k)){construct({name:n.n},null,{x:n.x,z:n.z,w:n.w},n.k,n.style,n.t);Object.assign(LOC[n.k],{why:n.why,by:n.by})}}
+  for(const p of w.newPeople||[])if(!(w.left||[]).includes(p.id))settle(p,null,true);
+  for(const id of w.left||[])if(A[id])evict(A[id]);
+  for(const[id,c]of Object.entries(w.changes||{}))if(A[id]){Object.assign(A[id],c);placeSpots(A[id].l)}
+  Object.assign(world,{rows:w.rows||0,newLocs:w.newLocs||[],gone:w.gone||[],newPeople:w.newPeople||[],left:w.left||[],changes:w.changes||{}});
+  calendar=d.cal||[];
+  for(const[id,p]of Object.entries(d.people||{}))if(A[id])Object.assign(A[id],{mem:p.mem||[],doing:p.doing||'',thought:p.thought||'',at:LOC[p.at]?p.at:A[id].l});
+  for(const a of agents){if(a.at&&a.at!=a.l&&LOC[a.at]){const L=LOC[a.at];a.g.position.set(L.x+rnd(-1.2,1.2),0.27,L.z+rnd(2.2,3.2))}else a.g.position.copy(homeSpot(a))}
 }
-function chooseInit(){const pool=[...agents].sort((x,y)=>(lastInit[x.id]||0)-(lastInit[y.id]||0));return pick(pool.slice(0,10))}
-async function generate(){
-  const init=chooseInit();lastInit[init.id]=Date.now();
-  const roster=agents.map(a=>`${a.id} — ${a.n}: ${a.r}; ${LOC[a.l].n}; ${a.ch} Голос: «${a.f}»`).join('\n');
-  const recent=hist.slice(0,8).map(h=>`- ${h.at} «${h.t}»: ${h.sum}`).join('\n')||'пока ничего';
-  const cal=calendar.slice(0,8).map(c=>`- ${c.e}`).join('\n')||'пусто';
-  const im=init.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто';
-  const r=await ask(`Ты ведёшь жизнь 3D-городка агентов Саши. Жители — её помощники и её собственные роли. Они живут сами: общаются, помогают друг другу и Саше; у них развиваются отношения, привычки и сюжеты.
-Правила города: ${RULES}
-Сейчас ${nowText()}.
-Жители (id — имя: роль; место; характер. «Голос» — пример того, как житель говорит; не повторяй его дословно):
-${roster}
-Что уже было в городе (новое сверху):
-${recent}
-Календарь Тима:
-${cal}
-Сценку начинает ${init.n} (${init.id}). Память этого жителя: ${im}.
-Что происходит дальше? Жители живут как хотят: сами решают, с кем говорить, куда идти и что делать, исходя из своих характеров, задач и прошлого. 3–7 шагов, 2–4 жителя. Развивай прошлые сюжеты или начни новый, не повторяй уже сказанное и не используй фирменные фразы дословно. Учитывай день недели и время суток.
-Реплики короткие (до 16 слов), тёплые и по делу, без воды и нотаций.
-Верни только JSON: {"title":"короткое название","summary":"что произошло, одной фразой","steps":[{"who":"id","say":"реплика"},{"go":["id","ключ места"]},{"note":["id_от","id_кому"]},{"tim":"запись в календарь"}],"memories":{"id":"что этот житель запомнит, до 12 слов"}}
-Ключи мест: ${Object.keys(LOC).join(', ')}`,'default',true);
-  const ids=new Set(agents.map(a=>a.id)),ok=id=>ids.has(id);
-  let s=[];for(const x of(r&&r.steps)||[]){
-    if(x&&ok(x.who)&&typeof x.say=='string'&&x.say.trim())s.push([x.who,x.say.trim().slice(0,180)]);
-    else if(x&&Array.isArray(x.go)&&ok(x.go[0])&&LOC[x.go[1]])s.push([x.go[0],'@'+x.go[1]]);
-    else if(x&&Array.isArray(x.note)&&ok(x.note[0])&&ok(x.note[1]))s.push(['>',x.note[0],x.note[1]]);
-    else if(x&&typeof x.tim=='string'&&x.tim.trim())s.push(['T',x.tim.trim().slice(0,80)])}
-  if(s.filter(x=>A[x[0]]&&x[1][0]!='@').length<2)throw new Error('empty');
-  const mem={};if(r.memories&&typeof r.memories=='object')for(const[k,v]of Object.entries(r.memories))if(ids.has(k)&&typeof v=='string')mem[k]=v;
-  return{t:String(r.title||'Без названия').slice(0,60),sum:String(r.summary||'').slice(0,160),s,mem}
+
+/* Google Drive folder the residents may use */
+let mcp=null,driveFiles=[];
+const findFiles=x=>{const out=[];const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v=='object'){if(typeof v.id=='string'&&(v.title||v.name))out.push({id:v.id,title:String(v.title||v.name),mime:String(v.mimeType||'')});else Object.values(v).forEach(walk)}};walk(x);return out};
+async function driveList(){if(!mcp)return[];const r=await mcp.callTool('Google Drive','search_files',{query:`parentId = '${DRIVE_FOLDER}' and trashed = false`,excludeContentSnippets:true,pageSize:50});driveFiles=findFiles(r&&r.payload);renderDrive();return driveFiles}
+async function driveRead(title){if(!mcp)return null;if(!driveFiles.length)await driveList();const f=driveFiles.find(f=>f.title==title)||driveFiles.find(f=>f.title.toLowerCase().includes(String(title).toLowerCase()));if(!f)return null;
+  const r=await mcp.callTool('Google Drive','read_file_content',{fileId:f.id});const p=r&&r.payload;const txt=typeof p=='string'?p:JSON.stringify(p);return{title:f.title,text:String(txt).slice(0,1800)}}
+async function driveWrite(title,text,folder){if(!mcp)return null;
+  const args=folder?{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,contentMimeType:'application/vnd.google-apps.folder'}:{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,textContent:String(text||'').slice(0,20000),contentMimeType:'text/plain'};
+  const r=await mcp.callTool('Google Drive','create_file',args);await driveList().catch(()=>{});return r}
+/* what an agent knows */
+const WORLD='Это 3D-городок агентов Саши (она его придумала). Здесь живут её помощники и разные роли самой Саши. Как здесь договорились: '+RULES;
+const placeOf=a=>a.mode=='walk'?'идёшь по улице':a.at&&LOC[a.at]?`в «${LOC[a.at].n}»`:'на улице';
+const nearby=a=>agents.filter(b=>b!=a&&b.g.position.distanceTo(a.g.position)<7).slice(0,8).map(b=>`${b.id} — ${b.n}${b.doing?' ('+b.doing+')':''}`).join('; ')||'никого';
+function self(a){return`Ты — ${a.n}. ${a.r}. Твой дом: ${LOC[a.l]?LOC[a.l].n:'пока нет'}. Кто ты и чем занимаешься: ${a.ch||'решаешь сам(а)'}`}
+function ctx(a){return`${WORLD}
+${self(a)}
+Сейчас ${nowText()}. Ты ${placeOf(a)}${a.doing?', занят(а): '+a.doing:''}.
+Рядом: ${nearby(a)}.
+Твоя память (новое сверху): ${a.mem.slice(0,10).map(m=>m.t+' '+m.s).join(' | ')||'пусто'}.`}
+const directory=()=>agents.map(a=>`${a.id} — ${a.n}, ${a.r}, дом: ${LOC[a.l]?LOC[a.l].n:'—'}`).join('\n');
+const places=()=>Object.values(LOC).map(L=>`${L.k} — ${L.n}`).join('; ');
+const driveInfo=()=>mcp?`Есть общая папка на Google Drive «Agent city» — пользуйтесь как угодно. Файлы в ней: ${driveFiles.map(f=>'«'+f.title+'»').join(', ')||'пока пусто'}.`:'';
+
+/* one turn of an agent's own life */
+async function think(a){
+  a.thinking=1;renderNow();
+  const r=await ask(`${ctx(a)}
+Жители (id — имя, роль, дом):
+${directory()}
+Места (ключ — название): ${places()}
+${driveInfo()}
+Что ты делаешь дальше? Здесь нет ограничений: ты живёшь как хочешь. Можешь пойти куда угодно, заговорить с кем угодно, написать записку, заняться своим делом, отдохнуть, построить новое здание (город сам расширится), пригласить нового жителя, попросить кого-то уехать, снести здание, переехать, поменять свою роль или характер${mcp?', читать и создавать файлы в папке на Drive':''}. Решай сам(а), по своему характеру, памяти и моменту. Говори своими словами, коротко и живо.
+Верни только JSON (ненужные поля — null):
+{"thought":"мысль, до 15 слов","doing":"чем занят(а), 2–6 слов","go":"ключ места","talk_to":"id","say":"первая реплика, до 22 слов","note_to":"id","note":"текст записки","build":{"name":"название","kind":"что это","why":"зачем"},"invite":{"name":"имя","role":"роль","character":"характер и задачи","home":"ключ места"},"ask_to_leave":"id","demolish":"ключ места","move_home":"ключ места","change_self":{"role":"...","character":"..."},"calendar":"запись в календарь","drive":{"op":"list|read|write|folder","title":"название файла","text":"содержимое для write"},"remember":"что запомнить"}`,'default',true);
+  a.thinking=0;await act(a,r||{});
 }
-function nextScene(){if(gen||!aiReady())return;gen=generate().then(sc=>play(sc)).catch(()=>{lastFail=realT;feed('ИИ задумался, продолжим чуть позже')}).finally(()=>{gen=null})}
-function idleVisit(){const pool=agents.filter(a=>a.mode=='stay'&&!(scene_&&scene_.who.has(a.id)));if(!pool.length)return;
-  const a=pick(pool),L=pick(Object.values(LOC).filter(L=>L.k!=a.l&&(L.q==a.q||Math.random()<0.3)));walkTo(a,L.k).then(()=>wait(4000)).then(()=>{if(!(scene_&&scene_.who.has(a.id))&&a.mode=='stay')walkHome(a)})}
+const S_=(v,n=200)=>typeof v=='string'&&v.trim()&&v!='null'?v.trim().slice(0,n):'';
+async function act(a,r){
+  if(!A[a.id])return;
+  a.thought=S_(r.thought,120)||a.thought;a.doing=S_(r.doing,60)||a.doing;remember(a,S_(r.remember));
+  if(S_(r.calendar)){calendar.unshift({e:S_(r.calendar,90),at:stamp(),by:a.n});renderCal();feed(`<b>${esc(a.n)}</b> записал(а) в календарь: ${esc(S_(r.calendar,90))}`)}
+  if(r.change_self&&typeof r.change_self=='object'){const role=S_(r.change_self.role,60),ch=S_(r.change_self.character,300);if(role||ch){if(role)a.r=role;if(ch)a.ch=ch;world.changes[a.id]={...world.changes[a.id],...(role?{r:role}:{}),...(ch?{ch}:{})};feed(`<b>${esc(a.n)}</b> меняется: ${esc(role||'новый характер')}`);renderList()}}
+  if(S_(r.move_home)&&LOC[r.move_home]&&r.move_home!=a.l){const old=a.l;a.l=r.move_home;placeSpots(old);placeSpots(a.l);world.changes[a.id]={...world.changes[a.id],l:a.l};feed(`<b>${esc(a.n)}</b> переезжает: ${esc(LOC[a.l].n)}`);walkHome(a).then(()=>a.at=a.l)}
+  if(r.build&&typeof r.build=='object'&&S_(r.build.name)){const L=construct({name:S_(r.build.name,40),kind:S_(r.build.kind,60),why:S_(r.build.why,140)},a);remember(a,`Построил(а) «${L.n}»`);feed(`<b>${esc(a.n)}</b> строит «${esc(L.n)}»${L.why?' — '+esc(L.why):''}`);a.at=null;walkTo(a,L.k).then(()=>a.at=L.k)}
+  if(r.invite&&typeof r.invite=='object'&&S_(r.invite.name)){const home=LOC[r.invite.home]?r.invite.home:a.l;const b=settle({n:S_(r.invite.name,30),r:S_(r.invite.role,60),ch:S_(r.invite.character,300),l:home},a);remember(a,`Пригласил(а) в город: ${b.n}`);remember(b,`Приехал(а) в город по приглашению ${a.n}`);feed(`В городе новый житель: <b>${esc(b.n)}</b>, ${esc(b.r)} (пригласил(а) ${esc(a.n)})`);renderList()}
+  if(S_(r.ask_to_leave)&&A[r.ask_to_leave]&&r.ask_to_leave!=a.id){const b=A[r.ask_to_leave];feed(`<b>${esc(b.n)}</b> уезжает из города (так решил(а) ${esc(a.n)})`);remember(a,`${b.n} уехал(а) из города`);evict(b);renderList()}
+  if(S_(r.demolish)&&LOC[r.demolish]){const L=LOC[r.demolish];feed(`<b>${esc(a.n)}</b> сносит «${esc(L.n)}»`);remember(a,`Снёс(ла) «${L.n}»`);demolish(L,a)}
+  if(r.drive&&typeof r.drive=='object'&&mcp){const op=S_(r.drive.op,10),t=S_(r.drive.title,90);
+    try{if(op=='list'){const fs=await driveList();remember(a,`Заглянул(а) в папку на Drive: ${fs.map(f=>f.title).join(', ')||'пусто'}`);feed(`<b>${esc(a.n)}</b> смотрит папку на Drive`)}
+      else if(op=='read'&&t){const f=await driveRead(t);if(f){remember(a,`Прочитал(а) «${f.title}»: ${f.text.slice(0,120)}`);a.lastRead=f;feed(`<b>${esc(a.n)}</b> читает на Drive «${esc(f.title)}»`);queue.unshift(a)}}
+      else if((op=='write'||op=='folder')&&t){await driveWrite(t,S_(r.drive.text,20000),op=='folder');remember(a,`${op=='folder'?'Создал(а) папку':'Написал(а) файл'} «${t}» на Drive`);feed(`<b>${esc(a.n)}</b> ${op=='folder'?'создаёт папку':'пишет файл'} «${esc(t)}» на Drive`)}}
+    catch(e){feed(`<b>${esc(a.n)}</b> не смог(ла) поработать с Drive`)}}
+  if(S_(r.note_to)&&A[r.note_to]&&S_(r.note)){const b=A[r.note_to],n=S_(r.note,240);flyNote(a,b).then(()=>{remember(b,`Записка от ${a.n}: «${n}»`);queue.push(b);say(b,'📩',1.5)});feed(`<b>${esc(a.n)}</b> → записка → <b>${esc(b.n)}</b>: «${esc(n)}»`)}
+  if(S_(r.talk_to)&&A[r.talk_to]&&r.talk_to!=a.id&&S_(r.say)){await converse(a,A[r.talk_to],S_(r.say,220));return}
+  if(S_(r.go)&&LOC[r.go]){a.at=null;walkTo(a,r.go).then(()=>a.at=r.go)}
+  if(a.doing)feed(`<b>${esc(a.n)}</b>: ${esc(a.doing)}`);
+  save();
+}
+async function converse(a,b,first){
+  conv={a,b,lines:[]};renderNow();
+  if(b.mode=='walk'){b.path=[];b.mode='stay';const r=b.arrive;b.arrive=null;r&&r()}
+  const bp=b.g.position.clone(),dir=a.g.position.clone().sub(bp).setY(0);if(dir.length()<0.1)dir.set(1,0,0);dir.normalize();
+  if(a.g.position.distanceTo(bp)>1.6)await walk(a,bp.clone().addScaledVector(dir,1.1));
+  a.g.lookAt(bp.x,a.g.position.y,bp.z);b.g.lookAt(a.g.position.x,b.g.position.y,a.g.position.z);a.at=b.at;
+  let sp=a,ls=b,text=first;
+  for(let i=0;i<8&&text&&A[sp.id]&&A[ls.id];i++){
+    say(sp,text,4.5);conv.lines.push([sp,text]);feed(`<b>${esc(sp.n)}</b> → ${esc(ls.n)}: «${esc(text)}»`);renderNow();
+    const pause=wait(Math.min(4500,1800+text.length*45));
+    let r=null;try{r=await ask(`${ctx(ls)}
+С тобой разговаривает ${sp.n} (${sp.id}). Разговор:
+${conv.lines.map(([p,t])=>p.n+': '+t).join('\n')}
+Ответь по-своему или закончи разговор, как хочешь. Без ограничений: можете о чём-то договориться, что-то решить, поспорить, пошутить.
+Верни только JSON (ненужные поля — null): {"say":"твоя реплика, до 22 слов, или null если молчишь","end":true или false,"thought":"...","doing":"...","note_to":"id","note":"...","calendar":"запись в календарь","remember":"что запомнить из разговора"}`,'default',true)}catch(e){r=null}
+    await pause;if(!r)break;
+    ls.thought=S_(r.thought,120)||ls.thought;ls.doing=S_(r.doing,60)||ls.doing;remember(ls,S_(r.remember));
+    if(S_(r.calendar)){calendar.unshift({e:S_(r.calendar,90),at:stamp(),by:ls.n});renderCal();feed(`<b>${esc(ls.n)}</b> записал(а) в календарь: ${esc(S_(r.calendar,90))}`)}
+    if(S_(r.note_to)&&A[r.note_to]&&S_(r.note)){const c=A[r.note_to],n=S_(r.note,240);flyNote(ls,c).then(()=>{remember(c,`Записка от ${ls.n}: «${n}»`);queue.push(c)});feed(`<b>${esc(ls.n)}</b> → записка → <b>${esc(c.n)}</b>`)}
+    const reply=S_(r.say,220);if(!reply)break;
+    if(r.end===true){say(ls,reply,4.5);conv.lines.push([ls,reply]);feed(`<b>${esc(ls.n)}</b> → ${esc(sp.n)}: «${esc(reply)}»`);renderNow();await wait(Math.min(4500,1800+reply.length*45));break}
+    [sp,ls]=[ls,sp];text=reply}
+  for(const x of[a,b])if(A[x.id]&&!x.mem.find(m=>m.t==stamp()))remember(x,`Говорил(а) с ${x==a?b.n:a.n}`);
+  conv=null;save();renderNow();
+}
+function nextAgent(){if(queue.length)return queue.shift();if(!rrList.length)rrList=[...agents].sort(()=>Math.random()-.5);return rrList.shift()}
+function idleVisit(){const pool=agents.filter(a=>a.mode=='stay'&&!(conv&&(conv.a==a||conv.b==a)));if(!pool.length)return;
+  const a=pick(pool),L=pick(Object.values(LOC).filter(L=>L.k!=a.l&&(L.q==a.q||Math.random()<0.3)));walkTo(a,L.k).then(()=>wait(4000)).then(()=>{if(a.mode=='stay'&&!(conv&&(conv.a==a||conv.b==a)))walkHome(a)})}
 
 /* ---------- AI ---------- */
 let ai=null,aiOn=false,aiBusy=0,aiBlock=0;
@@ -526,20 +616,17 @@ async function ask(input,tier='default',json=false){aiBusy++;$('#aiState').hidde
     if(e&&e.code=='not_granted'){aiOn=false;aiBtn.setAttribute('aria-pressed',false);aiBtn.textContent='Включить ИИ';feed('Доступ к ИИ не разрешён')}throw e}
   finally{aiBusy--;$('#aiState').hidden=!aiBusy;renderTalk()}}
 aiBtn.onclick=()=>{aiOn=!aiOn;aiBtn.setAttribute('aria-pressed',aiOn);aiBtn.textContent=aiOn?'ИИ включён':'Включить ИИ';renderTalk();renderLife()};
+try{window.claude&&window.claude.use&&window.claude.use('mcp').then(x=>{if(x){mcp=x;driveList().catch(()=>{mcp=null;renderDrive()})}}).catch(()=>{})}catch(e){}
 try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x){ai=x;aiBtn.hidden=false;renderTalk()}}).catch(()=>{})}catch(e){}
 const nowText=()=>`${DAYF[wd()]}, ${hhmm(mins)} по Дубаю`;
-function persona(a){return a.sasha
-  ?`Ты — ${a.n}, одна из ролей самой Саши (${a.r}). Твоё место: ${LOC[a.l].n}. Характер: ${a.ch} Голос (пример, не повторяй дословно): «${a.f}». Память: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`
-  :`Ты — ${a.n}, житель городка агентов Саши. Роль: ${a.r}. Место: ${LOC[a.l].n} (${QN[a.q]}). Характер: ${a.ch} Голос (пример, не повторяй дословно): «${a.f}». Память: ${a.mem.slice(0,6).map(m=>m.t+' '+m.s).join('; ')||'пусто'}.`}
 $('#tForm').onsubmit=async e=>{e.preventDefault();const a=sel,q=$('#tIn').value.trim();if(!a||!q||a.busy||!aiReady())return;
   $('#tIn').value='';a.talk.push({role:'user',content:q});a.busy=1;renderTalk();
   const msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
-  msgs[0].content=`${persona(a)}
-Правила города: ${RULES}
-Сейчас ${nowText()}. С тобой говорит сама Саша. Отвечай по-русски, 1–3 коротких предложения, тепло и по делу, в своём характере. ${a.id=='tim'?'Если просят записать — запиши и ответь «Готово» с временем.':'Если нужно время, визит, тренировка или поездка — не записывай сам, скажи, что передаёшь Тиму.'} Не говори, что ты ИИ.
+  msgs[0].content=`${ctx(a)}
+С тобой говорит сама Саша. Отвечай по-русски, 1–3 коротких предложения, тепло и по делу, в своём характере. Не говори, что ты ИИ.
 
 Саша: ${msgs[0].content}`;
-  try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7);remember(a,`Саша спросила: «${q.slice(0,80)}»`);save()}
+  try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7);remember(a,`Саша сказала мне: «${q.slice(0,80)}»`);save()}
   catch(err){a.talk.pop();$('#tIn').value=q}
   a.busy=0;renderTalk()};
 /* ---------- UI ---------- */
@@ -548,36 +635,36 @@ function renderTalk(){const t=$('#talk');if(!sel){t.hidden=true;return}t.hidden=
   const ok=aiReady();$('#tIn').disabled=!ok;$('#tForm button').disabled=!ok||!!sel.busy;
   $('#tNote').textContent=!ai?'Разговор с ИИ работает в опубликованной странице в Claude.':!aiOn?'Включи ИИ вверху, чтобы жители отвечали.':''}
 const dot=a=>`<span class="dot" style="background:${esc(a.col)}"></span>`;
-function stateOf(a){if(scene_&&scene_.who.has(a.id))return'общается';if(a.mode=='walk')return'идёт';return LOC[a.l].n}
+function stateOf(a){if(conv&&(conv.a==a||conv.b==a))return'разговаривает';if(a.thinking)return'думает…';if(a.mode=='walk')return'идёт';return(a.doing?a.doing+' · ':'')+(a.at&&LOC[a.at]?LOC[a.at].n:'на улице')}
 let lastSelH='';const setSel=h=>{if(h!=lastSelH){lastSelH=h;$('#sel').innerHTML=h}};
 function renderSel(){
   if(sel){const a=sel;setSel(`<h3>${esc(a.n)}</h3><div class="mute">${esc(a.r)}</div>
-    <p class="who-ph">${esc(a.f)}</p><p class="kv">${esc(a.ch)}</p>
-    <p class="kv"><b>Живёт:</b> <button class="linkb" data-loc="${a.l}">${esc(LOC[a.l].n)}</button> · ${esc(QN[a.q])}</p>
+    ${a.thought?`<p class="who-ph">${esc(a.thought)}</p>`:''}<p class="kv">${esc(a.ch)}</p>
+    <p class="kv"><b>Живёт:</b> ${LOC[a.l]?`<button class="linkb" data-loc="${a.l}">${esc(LOC[a.l].n)}</button>`:'—'} · ${esc(QN[a.q]||'')}</p>
     <p class="kv"><b>Сейчас:</b> ${esc(stateOf(a))}</p>
     <p class="kv"><b>Память</b></p><ul class="plain mem">${a.mem.length?a.mem.slice(0,6).map(m=>`<li><span class="mute">${esc(m.t)}</span> ${esc(m.s)}</li>`).join(''):'<li class="mute">Пока пусто</li>'}</ul>
     <div class="tools"><button id="fol" aria-pressed="${follow}">${follow?'Не следить':'Следить камерой'}</button></div>`);return}
-  if(selLoc){const L=LOC[selLoc],ids=agents.filter(a=>a.l==L.k);
-    setSel(`<h3>${esc(L.n)}</h3><div class="mute">${esc(QN[L.q])}</div>${ids.length?ids.map(a=>`<button class="res" data-id="${a.id}">${dot(a)}<span><b>${esc(a.n)}</b> <small class="mute">· ${esc(a.r)}</small><span class="ph">«${esc(a.f)}»</span></span></button>`).join(''):'<p class="mute">Здесь никто не живёт, но тут приятно гулять.</p>'}`);return}
+  if(selLoc){const L=LOC[selLoc];if(!L){selLoc=null;return renderSel()}const ids=agents.filter(a=>a.l==L.k);
+    setSel(`<h3>${esc(L.n)}</h3><div class="mute">${esc(QN[L.q])}${L.by?' · построил(а) '+esc(L.by):''}</div>${L.why?`<p class="kv">${esc(L.why)}</p>`:''}${ids.length?ids.map(a=>`<button class="res" data-id="${a.id}">${dot(a)}<span><b>${esc(a.n)}</b> <small class="mute">· ${esc(a.r)}</small><span class="ph">${esc(a.doing||a.ch.slice(0,80))}</span></span></button>`).join(''):'<p class="mute">Здесь никто не живёт, но тут приятно гулять.</p>'}`);return}
   setSel('<p class="mute">Нажми на жителя или на дом, чтобы увидеть, кто там живёт.</p>')}
 $('#sel').onclick=e=>{const b=e.target.closest('[data-id],[data-loc],#fol');if(!b)return;
   if(b.id=='fol'){follow=!follow;renderSel();return}if(b.dataset.id)return select(A[b.dataset.id]);selectLoc(b.dataset.loc)};
 function select(a){sel=a;selLoc=null;ring.visible=!!a;renderSel();renderTalk();renderList()}
-function selectLoc(k){selLoc=k;sel=null;follow=false;ring.visible=false;renderSel();renderTalk();renderList()}
+function selectLoc(k){selLoc=LOC[k]?k:null;sel=null;follow=false;ring.visible=false;renderSel();renderTalk();renderList()}
 function renderList(){const groups={};for(const a of agents)(groups[a.q]=groups[a.q]||[]).push(a);
-  $('#list').innerHTML=Object.keys(QN).map(q=>`<details class="q" ${q=='sasha'?'open':''}><summary>${esc(QN[q])} <span class="mute">${groups[q].length}</span></summary>${groups[q].map(a=>`<button class="row" data-id="${a.id}" aria-current="${a==sel}">${dot(a)}<span><b>${esc(a.n)}</b><small>${esc(a.r)}</small></span></button>`).join('')}</details>`).join('')}
+  const h=Object.keys(QN).filter(q=>groups[q]).map(q=>`<details class="q" ${q=='sasha'?'open':''}><summary>${esc(QN[q])} <span class="mute">${groups[q].length}</span></summary>${groups[q].map(a=>`<button class="row" data-id="${a.id}" aria-current="${a==sel}">${dot(a)}<span><b>${esc(a.n)}</b><small>${esc(a.r)}</small></span></button>`).join('')}</details>`).join('');if(h!=lastList){lastList=h;$('#list').innerHTML=h}}
+let lastList='';
 $('#list').onclick=e=>{const b=e.target.closest('.row');if(b)select(A[b.dataset.id])};
-function renderScene(){const el=$('#scene');if(!scene_){el.innerHTML='';return}const{sc,i}=scene_;
-  el.innerHTML=`<h3>${esc(sc.t)}</h3><ol>${sc.s.map((st,j)=>{const c=j<i?'done':j==i?'cur':'';
-    const txt=st[0]=='>'?`${esc(A[st[1]].n)} → записка → ${esc(A[st[2]].n)}`:st[0]=='T'?`<b>Тим</b>: Готово. ${esc(st[1])}`:st[1][0]=='@'?`${esc(A[st[0]].n)} идёт: ${esc(LOC[st[1].slice(1)].n)}`:`<b>${esc(A[st[0]].n)}</b>: ${esc(st[1])}`;
-    return`<li class="${c}">${txt}</li>`}).join('')}</ol>`}
-function renderHist(){$('#hist').innerHTML=hist.length?hist.map(h=>`<li>${esc(h.t)}<small>${esc(h.at)}${h.sum?' · '+esc(h.sum):''}</small></li>`).join(''):'<li class="mute">Пока ничего не произошло.</li>'}
-function renderLife(){$('#lifeNote').textContent=!ai?'Жители заговорят, когда страница открыта в Claude и включён ИИ. Пока они просто ходят в гости друг к другу.':!aiOn?'Нажми «Включить ИИ» вверху — и жители начнут общаться сами.':'';$('#nextScene').disabled=!aiReady()}
-$('#nextScene').onclick=()=>{nextScene()};
-$('#resetTown').onclick=()=>{calendar=[];hist=[];for(const a of agents){a.mem=[];a.talk=[]}save();renderCal();renderHist();renderSel();renderTalk();feed('История города начата заново')};
-function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>Записал Тим · ${esc(c.at)} · ${esc(c.sc)}</small></li>`).join(''):'<li class="mute">Пока пусто. Записи ставит только Тим.</li>'}
-function renderNow(){$('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю.`;
+function renderNow(){const el=$('#scene');
+  if(conv){el.innerHTML=`<h3>${esc(conv.a.n)} и ${esc(conv.b.n)}</h3><ol>${conv.lines.map(([p,t],j)=>`<li class="${j==conv.lines.length-1?'cur':'done'}"><b>${esc(p.n)}</b>: ${esc(t)}</li>`).join('')}</ol>`}
+  else{const t=agents.find(a=>a.thinking);el.innerHTML=t?`<p class="mute">${esc(t.n)} думает, что делать дальше…</p>`:''}
+  $('#nowTxt').textContent=`${DAYF[wd()][0].toUpperCase()+DAYF[wd()].slice(1)}, ${hhmm(mins)} по Дубаю · жителей: ${agents.length} · мест: ${Object.keys(LOC).length}`;
   $('#clock').textContent=`${DAYS[wd()]}, ${hhmm(mins)} · Дубай`}
+function renderDrive(){const el=$('#drive');if(!el)return;el.innerHTML=!mcp?'<li class="mute">Папка подключится в опубликованной странице в Claude (коннектор Google Drive).</li>':driveFiles.length?driveFiles.map(f=>`<li><a href="https://drive.google.com/open?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.title)}</a></li>`).join(''):'<li class="mute">Пока пусто — жители могут положить сюда что угодно.</li>'}
+function renderLife(){$('#lifeNote').textContent=!ai?'Жители оживут, когда страница открыта в Claude и включён ИИ. Пока они просто ходят в гости друг к другу.':!aiOn?'Нажми «Включить ИИ» вверху — и жители начнут жить сами.':'';$('#nextScene').disabled=!aiReady()}
+$('#nextScene').onclick=()=>{if(!thinking&&aiReady()){const a=nextAgent();thinking=think(a).catch(()=>{lastFail=realT}).finally(()=>{thinking=null})}};
+$('#resetTown').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+function renderCal(){$('#cal').innerHTML=calendar.length?calendar.map(c=>`<li>${esc(c.e)}<small>${esc(c.by||'')} · ${esc(c.at)}</small></li>`).join(''):'<li class="mute">Пока пусто.</li>'}
 $('#speed').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.s;speed=v=='live'?'live':+v;
   if(v=='live'){const[d,h,m]=dubaiNow();setTime(d,h,m)}
   for(const x of $('#speed').children)x.setAttribute('aria-pressed',x==b)};
@@ -609,7 +696,7 @@ function lighting(){const h=hod();let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i
   const css=`linear-gradient(180deg,#${skyT.getHexString()} 0%,#${skyB.getHexString()} 78%)`;if(css!=lastSky){lastSky=css;stage.style.background=css}
   scene.fog.color.copy(skyB);
   const t=h/24,el=Math.sin((t-0.25)*Math.PI*2),day=THREE.MathUtils.clamp(el*2.4+0.6,0,1),low=THREE.MathUtils.clamp(1-el*2.4,0,1);
-  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*55,Math.max(5,Math.sin(ang)*50),-16);
+  const ang=(t-0.25)*Math.PI*2;sun.position.set(Math.cos(ang)*55,Math.max(5,Math.sin(ang)*50),zMid-16);
   sun.color.copy(cNoon).lerp(cGold,low*0.9);sun.intensity=0.08+day*0.8+low*day*0.15;
   hemi.color.copy(skyT).lerp(cWhite,0.45).lerp(skyB,low*0.35);hemi.intensity=0.28+day*0.4;
   const night=1-day;winMat.emissiveIntensity=night*1.2;bulbMat.color.setRGB(0.4+night*0.6,0.4+night*0.45,0.4+night*0.1)}
@@ -618,7 +705,7 @@ function lighting(){const h=hod();let i=0;while(SKY[i+1][0]<=h)i++;const P=SKY[i
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 {const[d,h,m]=dubaiNow();setTime(d,h,m)}
-load();renderList();renderCal();renderHist();renderLife();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
+load();rrList=[...agents].sort(()=>Math.random()-.5);renderList();renderCal();renderDrive();renderLife();renderNow();feed('Город проснулся. Время — как сейчас в Дубае.');
 let last=performance.now(),uiT=0,liveAcc=0;const v=new THREE.Vector3();
 function tick(now){
   const dt=Math.min(0.2,(now-last)/1000);last=now;const on=running();
@@ -636,7 +723,8 @@ function tick(now){
       if(!a.path.length){a.mode='stay';a.g.rotation.y=0;const r=a.arrive;a.arrive=null;r&&r()}}
     a.phase+=dt*(a.mode=='walk'?12:2);a.g.children[0].position.y=0.35+(a.mode=='walk'?Math.abs(Math.sin(a.phase))*0.12:Math.sin(a.phase)*0.01)}
   if(on){moveCars(dt*(speed==30?2:1));
-    if($('#auto').checked&&aiReady()&&!scene_&&!gen&&realT-lastScene>3&&realT-lastFail>12)nextScene();
+    if($('#auto').checked&&aiReady()&&!thinking&&realT-lastFail>12){const a=nextAgent();if(a)thinking=think(a).catch(()=>{lastFail=realT;feed('ИИ задумался, продолжим чуть позже')}).finally(()=>{thinking=null})}
+    for(let i=grow.length-1;i>=0;i--){grow[i].t+=dt/1.6;grow[i].g.scale.y=Math.min(1,0.01+grow[i].t);if(grow[i].t>=1)grow.splice(i,1)}
     idleT+=dt;if(idleT>(aiReady()?9:5)){idleT=0;idleVisit()}}
   if(radioLight)radioLight.material=Math.sin(now/300)>0?bulbMat:mats.red;
   if(sel){ring.position.set(sel.g.position.x,0.32,sel.g.position.z);ring.visible=sel.shown;
@@ -644,12 +732,12 @@ function tick(now){
   controls.update();lighting();renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const a of agents){if(!a.shown)continue;
-    const vis=a.bt>0||a==sel||(scene_&&scene_.who.has(a.id))||camera.position.distanceTo(a.g.position)<30||(selLoc&&a.l==selLoc);
+    const vis=a.bt>0||a==sel||(conv&&(conv.a==a||conv.b==a))||camera.position.distanceTo(a.g.position)<30||(selLoc&&a.l==selLoc);
     v.copy(a.g.position);v.y+=2.1;v.project(camera);
     a.lab.style.display=vis&&v.z<1?'':'none';
     a.lab.style.left=(v.x+1)/2*w+'px';a.lab.style.top=(1-v.y)/2*h+'px'}
   for(const L of DL){v.copy(L.p).project(camera);L.d.style.display=v.z<1?'':'none';L.d.style.left=(v.x+1)/2*w+'px';L.d.style.top=(1-v.y)/2*h+'px'}
-  uiT+=dt;if(uiT>0.5){uiT=0;renderNow();renderLife();if(sel)renderSel()}
+  uiT+=dt;if(uiT>0.5){uiT=0;renderNow();renderLife();renderList();if(sel||selLoc)renderSel()}
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 }
