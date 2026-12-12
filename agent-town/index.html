@@ -164,7 +164,6 @@ details.q summary{font:500 15px "Source Serif 4",Georgia,serif;padding:6px 4px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DAYF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
-const RULES='Все говорят коротко, тепло и по делу, без воды, без «GPT-тона», без нотаций. Работа и личное разделены рекой: личные запросы идут через Мэра Марка, рабочие — через Управляющую Еву. Календарь и записи ведёт только Тим: никто другой сам не записывает и не ставит в календарь; если нужно время, визит или тренировка, житель передаёт это Тиму (идёт к Башне планов или отправляет записку), Тим записывает и отвечает «Готово». Воскресенье святое: в воскресенье никто не работает.';
 
 /* ---------- grid: 7×4 blocks, river between personal (left) and work (right) ---------- */
 const S=2,NX=36,RC=20,GAP=3.4;let NZ=21;
@@ -513,7 +512,7 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}c
     if(!(w.gone||[]).includes(n.k)){construct({name:n.n},null,{x:n.x,z:n.z,w:n.w},n.k,n.style,n.t);Object.assign(LOC[n.k],{why:n.why,by:n.by})}}
   for(const p of w.newPeople||[])if(!(w.left||[]).includes(p.id))settle(p,null,true);
   for(const id of w.left||[])if(A[id])evict(A[id]);
-  for(const[id,c]of Object.entries(w.changes||{}))if(A[id]){Object.assign(A[id],c);placeSpots(A[id].l)}
+  for(const[id,c]of Object.entries(w.changes||{}))if(A[id]){Object.assign(A[id],c);if(c.n)A[id].nm.textContent=c.n;placeSpots(A[id].l)}
   Object.assign(world,{rows:w.rows||0,newLocs:w.newLocs||[],gone:w.gone||[],newPeople:w.newPeople||[],left:w.left||[],changes:w.changes||{}});
   calendar=d.cal||[];
   for(const[id,p]of Object.entries(d.people||{}))if(A[id])Object.assign(A[id],{mem:p.mem||[],doing:p.doing||'',thought:p.thought||'',at:LOC[p.at]?p.at:A[id].l});
@@ -530,10 +529,10 @@ async function driveWrite(title,text,folder){if(!mcp)return null;
   const args=folder?{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,contentMimeType:'application/vnd.google-apps.folder'}:{title:String(title).slice(0,90),parentId:DRIVE_FOLDER,textContent:String(text||'').slice(0,20000),contentMimeType:'text/plain'};
   const r=await mcp.callTool('Google Drive','create_file',args);await driveList().catch(()=>{});return r}
 /* what an agent knows */
-const WORLD='Это 3D-городок агентов Саши (она его придумала). Здесь живут её помощники и разные роли самой Саши. Как здесь договорились: '+RULES;
+const WORLD='Ты живёшь в городе. Это твоя жизнь, и ты проживаешь её как хочешь. Никаких правил здесь нет.';
 const placeOf=a=>a.mode=='walk'?'идёшь по улице':a.at&&LOC[a.at]?`в «${LOC[a.at].n}»`:'на улице';
 const nearby=a=>agents.filter(b=>b!=a&&b.g.position.distanceTo(a.g.position)<7).slice(0,8).map(b=>`${b.id} — ${b.n}${b.doing?' ('+b.doing+')':''}`).join('; ')||'никого';
-function self(a){return`Ты — ${a.n}. ${a.r}. Твой дом: ${LOC[a.l]?LOC[a.l].n:'пока нет'}. Кто ты и чем занимаешься: ${a.ch||'решаешь сам(а)'}`}
+function self(a){return`Ты — ${a.n}. ${a.r}. Твой дом: ${LOC[a.l]?LOC[a.l].n:'пока нет'}. С чего ты начинал(а) — твой характер и занятия: ${a.ch||'решаешь сам(а)'}. Ты можешь меняться как угодно.`}
 function ctx(a){return`${WORLD}
 ${self(a)}
 Сейчас ${nowText()}. Ты ${placeOf(a)}${a.doing?', занят(а): '+a.doing:''}.
@@ -541,7 +540,7 @@ ${self(a)}
 Твоя память (новое сверху): ${a.mem.slice(0,10).map(m=>m.t+' '+m.s).join(' | ')||'пусто'}.`}
 const directory=()=>agents.map(a=>`${a.id} — ${a.n}, ${a.r}, дом: ${LOC[a.l]?LOC[a.l].n:'—'}`).join('\n');
 const places=()=>Object.values(LOC).map(L=>`${L.k} — ${L.n}`).join('; ');
-const driveInfo=()=>mcp?`Есть общая папка на Google Drive «Agent city» — пользуйтесь как угодно. Файлы в ней: ${driveFiles.map(f=>'«'+f.title+'»').join(', ')||'пока пусто'}.`:'';
+const driveInfo=()=>mcp?`Есть общая папка на Google Drive «Agent city», ею можно пользоваться как угодно. Файлы в ней: ${driveFiles.map(f=>'«'+f.title+'»').join(', ')||'пока пусто'}.`:'';
 
 /* one turn of an agent's own life */
 async function think(a){
@@ -551,9 +550,9 @@ async function think(a){
 ${directory()}
 Места (ключ — название): ${places()}
 ${driveInfo()}
-Что ты делаешь дальше? Здесь нет ограничений: ты живёшь как хочешь. Можешь пойти куда угодно, заговорить с кем угодно, написать записку, заняться своим делом, отдохнуть, построить новое здание (город сам расширится), пригласить нового жителя, попросить кого-то уехать, снести здание, переехать, поменять свою роль или характер${mcp?', читать и создавать файлы в папке на Drive':''}. Решай сам(а), по своему характеру, памяти и моменту. Говори своими словами, коротко и живо.
+Что ты делаешь дальше? Живи своей жизнью. Можешь что угодно: например, пойти куда-то, заговорить с кем-то, написать записку, построить здание (город сам расширится), позвать нового жителя, попросить кого-то уехать, снести что-то, переехать, сменить имя, роль или характер${mcp?', читать и создавать файлы в папке на Drive':''} — или сделать что-то совсем своё.
 Верни только JSON (ненужные поля — null):
-{"thought":"мысль, до 15 слов","doing":"чем занят(а), 2–6 слов","go":"ключ места","talk_to":"id","say":"первая реплика, до 22 слов","note_to":"id","note":"текст записки","build":{"name":"название","kind":"что это","why":"зачем"},"invite":{"name":"имя","role":"роль","character":"характер и задачи","home":"ключ места"},"ask_to_leave":"id","demolish":"ключ места","move_home":"ключ места","change_self":{"role":"...","character":"..."},"calendar":"запись в календарь","drive":{"op":"list|read|write|folder","title":"название файла","text":"содержимое для write"},"remember":"что запомнить"}`,'default',true);
+{"thought":"мысль","doing":"чем занят(а), коротко","go":"ключ места","talk_to":"id","say":"первая реплика","note_to":"id","note":"текст записки","build":{"name":"название","kind":"что это","why":"зачем"},"invite":{"name":"имя","role":"роль","character":"характер и задачи","home":"ключ места"},"ask_to_leave":"id","demolish":"ключ места","move_home":"ключ места","change_self":{"name":"...","role":"...","character":"..."},"other":"что-то своё, чего нет в списке","calendar":"запись в календарь","drive":{"op":"list|read|write|folder","title":"название файла","text":"содержимое для write"},"remember":"что запомнить"}`,'default',true);
   a.thinking=0;await act(a,r||{});
 }
 const S_=(v,n=200)=>typeof v=='string'&&v.trim()&&v!='null'?v.trim().slice(0,n):'';
@@ -561,7 +560,8 @@ async function act(a,r){
   if(!A[a.id])return;
   a.thought=S_(r.thought,120)||a.thought;a.doing=S_(r.doing,60)||a.doing;remember(a,S_(r.remember));
   if(S_(r.calendar)){calendar.unshift({e:S_(r.calendar,90),at:stamp(),by:a.n});renderCal();feed(`<b>${esc(a.n)}</b> записал(а) в календарь: ${esc(S_(r.calendar,90))}`)}
-  if(r.change_self&&typeof r.change_self=='object'){const role=S_(r.change_self.role,60),ch=S_(r.change_self.character,300);if(role||ch){if(role)a.r=role;if(ch)a.ch=ch;world.changes[a.id]={...world.changes[a.id],...(role?{r:role}:{}),...(ch?{ch}:{})};feed(`<b>${esc(a.n)}</b> меняется: ${esc(role||'новый характер')}`);renderList()}}
+  if(r.change_self&&typeof r.change_self=='object'){const nm=S_(r.change_self.name,30),role=S_(r.change_self.role,60),ch=S_(r.change_self.character,300);if(nm||role||ch){const old=a.n;if(nm){a.n=nm;a.nm.textContent=nm}if(role)a.r=role;if(ch)a.ch=ch;world.changes[a.id]={...world.changes[a.id],...(nm?{n:nm}:{}),...(role?{r:role}:{}),...(ch?{ch}:{})};feed(`<b>${esc(old)}</b> меняется${nm?': теперь '+esc(nm):''}${role?' — '+esc(role):''}`);renderList()}}
+  if(S_(r.other)){remember(a,S_(r.other,160));feed(`<b>${esc(a.n)}</b>: ${esc(S_(r.other,160))}`)}
   if(S_(r.move_home)&&LOC[r.move_home]&&r.move_home!=a.l){const old=a.l;a.l=r.move_home;placeSpots(old);placeSpots(a.l);world.changes[a.id]={...world.changes[a.id],l:a.l};feed(`<b>${esc(a.n)}</b> переезжает: ${esc(LOC[a.l].n)}`);walkHome(a).then(()=>a.at=a.l)}
   if(r.build&&typeof r.build=='object'&&S_(r.build.name)){const L=construct({name:S_(r.build.name,40),kind:S_(r.build.kind,60),why:S_(r.build.why,140)},a);remember(a,`Построил(а) «${L.n}»`);feed(`<b>${esc(a.n)}</b> строит «${esc(L.n)}»${L.why?' — '+esc(L.why):''}`);a.at=null;walkTo(a,L.k).then(()=>a.at=L.k)}
   if(r.invite&&typeof r.invite=='object'&&S_(r.invite.name)){const home=LOC[r.invite.home]?r.invite.home:a.l;const b=settle({n:S_(r.invite.name,30),r:S_(r.invite.role,60),ch:S_(r.invite.character,300),l:home},a);remember(a,`Пригласил(а) в город: ${b.n}`);remember(b,`Приехал(а) в город по приглашению ${a.n}`);feed(`В городе новый житель: <b>${esc(b.n)}</b>, ${esc(b.r)} (пригласил(а) ${esc(a.n)})`);renderList()}
@@ -573,7 +573,7 @@ async function act(a,r){
       else if((op=='write'||op=='folder')&&t){await driveWrite(t,S_(r.drive.text,20000),op=='folder');remember(a,`${op=='folder'?'Создал(а) папку':'Написал(а) файл'} «${t}» на Drive`);feed(`<b>${esc(a.n)}</b> ${op=='folder'?'создаёт папку':'пишет файл'} «${esc(t)}» на Drive`)}}
     catch(e){feed(`<b>${esc(a.n)}</b> не смог(ла) поработать с Drive`)}}
   if(S_(r.note_to)&&A[r.note_to]&&S_(r.note)){const b=A[r.note_to],n=S_(r.note,240);flyNote(a,b).then(()=>{remember(b,`Записка от ${a.n}: «${n}»`);queue.push(b);say(b,'📩',1.5)});feed(`<b>${esc(a.n)}</b> → записка → <b>${esc(b.n)}</b>: «${esc(n)}»`)}
-  if(S_(r.talk_to)&&A[r.talk_to]&&r.talk_to!=a.id&&S_(r.say)){await converse(a,A[r.talk_to],S_(r.say,220));return}
+  if(S_(r.talk_to)&&A[r.talk_to]&&r.talk_to!=a.id&&S_(r.say)){await converse(a,A[r.talk_to],S_(r.say,400));return}
   if(S_(r.go)&&LOC[r.go]){a.at=null;walkTo(a,r.go).then(()=>a.at=r.go)}
   if(a.doing)feed(`<b>${esc(a.n)}</b>: ${esc(a.doing)}`);
   save();
@@ -591,13 +591,13 @@ async function converse(a,b,first){
     let r=null;try{r=await ask(`${ctx(ls)}
 С тобой разговаривает ${sp.n} (${sp.id}). Разговор:
 ${conv.lines.map(([p,t])=>p.n+': '+t).join('\n')}
-Ответь по-своему или закончи разговор, как хочешь. Без ограничений: можете о чём-то договориться, что-то решить, поспорить, пошутить.
-Верни только JSON (ненужные поля — null): {"say":"твоя реплика, до 22 слов, или null если молчишь","end":true или false,"thought":"...","doing":"...","note_to":"id","note":"...","calendar":"запись в календарь","remember":"что запомнить из разговора"}`,'default',true)}catch(e){r=null}
+Отвечай как хочешь — или закончи разговор.
+Верни только JSON (ненужные поля — null): {"say":"твоя реплика или null","end":true или false,"thought":"...","doing":"...","note_to":"id","note":"...","calendar":"запись в календарь","remember":"что запомнить из разговора"}`,'default',true)}catch(e){r=null}
     await pause;if(!r)break;
     ls.thought=S_(r.thought,120)||ls.thought;ls.doing=S_(r.doing,60)||ls.doing;remember(ls,S_(r.remember));
     if(S_(r.calendar)){calendar.unshift({e:S_(r.calendar,90),at:stamp(),by:ls.n});renderCal();feed(`<b>${esc(ls.n)}</b> записал(а) в календарь: ${esc(S_(r.calendar,90))}`)}
     if(S_(r.note_to)&&A[r.note_to]&&S_(r.note)){const c=A[r.note_to],n=S_(r.note,240);flyNote(ls,c).then(()=>{remember(c,`Записка от ${ls.n}: «${n}»`);queue.push(c)});feed(`<b>${esc(ls.n)}</b> → записка → <b>${esc(c.n)}</b>`)}
-    const reply=S_(r.say,220);if(!reply)break;
+    const reply=S_(r.say,400);if(!reply)break;
     if(r.end===true){say(ls,reply,4.5);conv.lines.push([ls,reply]);feed(`<b>${esc(ls.n)}</b> → ${esc(sp.n)}: «${esc(reply)}»`);renderNow();await wait(Math.min(4500,1800+reply.length*45));break}
     [sp,ls]=[ls,sp];text=reply}
   for(const x of[a,b])if(A[x.id]&&!x.mem.find(m=>m.t==stamp()))remember(x,`Говорил(а) с ${x==a?b.n:a.n}`);
@@ -623,7 +623,7 @@ $('#tForm').onsubmit=async e=>{e.preventDefault();const a=sel,q=$('#tIn').value.
   $('#tIn').value='';a.talk.push({role:'user',content:q});a.busy=1;renderTalk();
   const msgs=a.talk.slice(-8).map(m=>({role:m.role,content:m.content}));while(msgs[0].role!='user')msgs.shift();
   msgs[0].content=`${ctx(a)}
-С тобой говорит сама Саша. Отвечай по-русски, 1–3 коротких предложения, тепло и по делу, в своём характере. Не говори, что ты ИИ.
+С тобой говорит сама Саша. Отвечай как хочешь.
 
 Саша: ${msgs[0].content}`;
   try{const r=String(await ask(msgs)).trim().slice(0,600);a.talk.push({role:'assistant',content:r});say(a,r,7);remember(a,`Саша сказала мне: «${q.slice(0,80)}»`);save()}
